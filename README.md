@@ -59,7 +59,7 @@ python -m pip install -r collector/requirements.txt
 python tools/build_site.py
 python tools/check_site.py
 python tools/make_pages_bundle.py
-python -m http.server 8766 --bind 127.0.0.1 --directory .cache/pages
+python tools/preview_site.py
 ```
 
 浏览器访问 `http://127.0.0.1:8766/`。不要双击 HTML 使用 `file://`，否则 JSON 请求会受浏览器限制。Hash 路由支持 GitHub Pages 仓库子目录和文章直达刷新。
