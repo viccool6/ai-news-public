@@ -2,3 +2,5 @@
 @keyframes float-topic{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
 @media(max-width:760px){.public-topic-grid{grid-template-columns:1fr;gap:10px}.topics-page h1{font-size:29px}.public-bubble{max-width:100px;max-height:100px}.topics-header{align-items:flex-start}.result-toolbar{flex-wrap:wrap}.public-share{gap:12px}}
 @media(prefers-reduced-motion:reduce){.public-bubble{animation:none}}
+
+.body-disclosure{margin-top:28px;border-top:1px solid var(--line)}.body-disclosure>summary{min-height:48px;padding:14px 0;font-size:17px;font-weight:500;color:var(--ink);cursor:pointer;list-style-position:inside}.body-disclosure>summary:hover{text-decoration:underline;text-underline-offset:4px}.body-disclosure>summary:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}.body-disclosure .body-section{border-top:0;margin-top:0;padding-top:12px}

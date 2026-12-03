@@ -291,7 +291,7 @@ def main():
         print(f"翻译完成：成功{ok}篇｜部分{partial}篇｜失败{failed}篇｜跳过{skipped}篇｜合计{len(candidates)}篇")
         return 0
 
-    fetched=new=dup=content_fail=summary_only=paywalled=translated_ok=translated_fail=0
+    fetched=new=dup=content_fail=summary_only=paywalled=excluded=translated_ok=translated_fail=0
     threshold=float(os.getenv("TITLE_SIMILARITY_THRESHOLD","0.88"))
     for source in sources:
         logging.info("抓取：%s",source.get("name"))
@@ -303,8 +303,11 @@ def main():
                 dup+=1; continue
             item["original_url"]=normalize_url(item["url"])
             item["rss_published_at"]=item.get("published_at","")
-            parsed=extract_article(item["url"], expected_title=item.get("title_original", ""))
+            parsed=extract_article(item["url"], expected_title=item.get("title_original", ""), blacklist=blacklist, skip_patterns=skip_patterns)
             item["url"]=normalize_url(parsed.get("final_url") or item["url"])
+            item["canonical_url"]=item["url"]
+            if storage.exists_url(item["url"]):
+                dup+=1; continue
             item["article_text"]=parsed.get("text",""); item["main_image"]=parsed.get("main_image","")
             item["publisher"]=parsed.get("publisher",""); item["author"]=parsed.get("author","")
             item["author_status"]=parsed.get("author_status","unknown")
@@ -324,13 +327,16 @@ def main():
             item["fetch_status"]=parsed.get("fetch_status",""); item["fetch_error"]=parsed.get("fetch_error",""); item["link_resolver"]=parsed.get("link_resolver","")
             if item.get("fetch_status") == "summary_only":
                 summary_only+=1
+            if item.get("fetch_error"):
+                logging.warning("原文获取 [%s]：%s", item.get("fetch_status"), item["fetch_error"])
             # Paywalled: save the row (so tomorrow we don't fetch it again),
             # but skip AI + translation to save API cost. Search page hides
             # these by default; template.article still renders if a link is
             # opened directly.
-            if item.get("fetch_status") == "paywalled":
-                paywalled+=1
-                logging.info("付费墙拦截 %s：%s", item.get("fetch_error",""), item.get("title_original","")[:60])
+            if item.get("fetch_status") in {"paywalled", "excluded"}:
+                if item["fetch_status"] == "excluded": excluded+=1
+                else: paywalled+=1
+                logging.info("内容过滤 [%s] %s：%s", item["fetch_status"], item.get("fetch_error",""), item.get("title_original","")[:60])
                 if not a.dry_run:
                     storage.save(item); new+=1
                 continue
@@ -352,7 +358,7 @@ def main():
             logging.info("归档 [%s分/%s] %s",item["score"],item["ai_status"],item["title_cn"])
     storage.close()
     print("\n===== 运行报告 =====")
-    print(f"抓取：{fetched}｜新增：{new}｜重复：{dup}｜完整正文不足：{summary_only}｜付费墙：{paywalled}｜内容失败：{content_fail}")
+    print(f"抓取：{fetched}｜新增：{new}｜重复：{dup}｜完整正文不足：{summary_only}｜付费墙：{paywalled}｜内容过滤：{excluded}｜内容失败：{content_fail}")
     print(f"翻译：{translated_ok}成功｜{translated_fail}失败或部分")
     print(f"数据库：{BASE/'data/news.db'}（Flask 站点：app.py）")
     if not any(os.getenv(name) for name in ("AI_API_KEY","OPENROUTER_API_KEY","OPENAI_API_KEY","DEEPSEEK_API_KEY","SILICONFLOW_API_KEY")) and not a.no_ai: print("提示：未配置AI_API_KEY或兼容供应商密钥，本次自动使用规则回退。")

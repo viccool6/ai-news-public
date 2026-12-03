@@ -13,6 +13,7 @@ import requests
 import trafilatura
 from bs4 import BeautifulSoup
 from dateutil import parser as date_parser
+from .fetchers import exclusion_reason
 
 
 def _clean(value) -> str:
@@ -284,8 +285,8 @@ def _resolve_google_news_url(url: str) -> tuple[str, str]:
                 return target, "googlenewsdecoder"
         message = decoded.get("message", "无法解析Google News链接") if isinstance(decoded, dict) else "无法解析Google News链接"
         return url, str(message)
-    except ImportError:
-        return url, "未安装googlenewsdecoder，请运行 pip install -r requirements.txt"
+    except ImportError as exc:
+        return url, f"GoogleNewsDependencyError: {type(exc).__name__}: {exc}"
     except Exception as exc:
         return url, f"GoogleNewsDecodeError: {type(exc).__name__}: {exc}"
 
@@ -390,12 +391,14 @@ def _content_is_complete(text: str, expected_title: str = "") -> bool:
     words = re.findall(r"[A-Za-z0-9]+|[\u4e00-\u9fff]", compact)
     if len(compact) < min_chars or len(words) < min_words:
         return False
-    if expected_title and _title_matches(expected_title, compact) and len(compact) < max(min_chars * 2, len(expected_title) * 5):
+    # Reject title-only pages without rejecting genuine short articles that
+    # naturally include their own headline. Keep the 500-char/80-word floor.
+    if expected_title and _title_matches(expected_title, compact) and len(_title_key(compact)) < len(_title_key(expected_title)) * 1.5:
         return False
     return True
 
 
-def extract_article(url: str, expected_title: str = "") -> dict:
+def extract_article(url: str, expected_title: str = "", *, blacklist=(), skip_patterns=None) -> dict:
     timeout = int(os.getenv("REQUEST_TIMEOUT", "25"))
     retries = int(os.getenv("REQUEST_RETRIES", "2"))
     headers = {
@@ -417,11 +420,19 @@ def extract_article(url: str, expected_title: str = "") -> dict:
         result["fetch_status"] = "summary_only"
         result["fetch_error"] = resolve_note or "聚合器中转链接未解析到原文"
         return result
+    reason = exclusion_reason(resolved_url, expected_title, blacklist, skip_patterns)
+    if reason:
+        result.update(fetch_status="excluded", fetch_error=reason)
+        return result
     for attempt in range(retries + 1):
         try:
             response = requests.get(resolved_url, headers=headers, timeout=timeout, allow_redirects=True)
-            response.raise_for_status()
             result["final_url"] = response.url
+            reason = exclusion_reason(response.url, expected_title, blacklist, skip_patterns)
+            if reason:
+                result.update(fetch_status="excluded", fetch_error=reason)
+                return result
+            response.raise_for_status()
             content_type = (response.headers.get("Content-Type") or "").lower()
             if "html" not in content_type and "xml" not in content_type and content_type:
                 raise ValueError(f"非HTML内容：{content_type}")

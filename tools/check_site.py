@@ -4,7 +4,7 @@ from pathlib import Path
 from content_store import ROOT,records
 
 catalog=json.loads((ROOT/"catalog.json").read_text())
-archive=records();ids={a["id"] for a in catalog["articles"]};expected={a["id"] for a in archive if a.get("fetch_status")!="paywalled"}
+archive=records();ids={a["id"] for a in catalog["articles"]};expected={a["id"] for a in archive if a.get("fetch_status") not in {"paywalled","excluded"}}
 assert ids==expected, "Public index does not cover the expected archive"
 data={}
 for n in catalog["chunks"]:

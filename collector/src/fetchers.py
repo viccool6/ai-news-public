@@ -126,3 +126,10 @@ def fetch_source(source: dict, hours: int, max_items: int, blacklist=(), skip_pa
     if extras and not warning:
         warning = "已跳过：" + " / ".join(extras)
     return out, warning
+
+
+def exclusion_reason(url: str, title: str, blacklist=(), skip_patterns=None) -> str:
+    """Run again on the publisher URL; aggregator wrappers hide these paths."""
+    if _is_blacklisted(_target_host(url), blacklist):
+        return "blacklisted_publisher"
+    return _skip_reason(url, title, skip_patterns)

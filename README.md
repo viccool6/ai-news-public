@@ -37,7 +37,7 @@
 
 不要把密钥写进代码、README、JSON、Issue 或聊天截图。模型配置必须与你自己的供应商匹配，模型调用可能产生费用。
 
-配置后手动勾选采集选项试跑一次：恢复一次性 SQLite → 抓取最近 18 小时 → URL/标题去重 → 摘要打分 → 高分正文翻译 → 保存历史 → 构建 → 发布。采集脚本沿用原项目的 17 个信源配置（含 TechCrunch AI）。[2026 年 12 月 3 日首次云端采集](https://github.com/viccool6/ai-news-public/actions/runs/47139031888)共抓取 25 条，去重后新增 23 篇，全部成功生成 AI 摘要与评分，高分正文翻译 2 篇成功、0 篇失败，发布后共 2,728 篇新闻、1,020 篇中英正文。原有 2,705 篇的 URL、标题、摘要和中英正文比对保持不变。
+配置后手动勾选采集选项试跑一次：恢复一次性 SQLite → 有上限地补抓旧失败文章 → 抓取最近 18 小时 → URL/标题去重 → 摘要打分 → 高分正文翻译 → 保存历史 → 构建 → 发布。采集脚本沿用原项目的 17 个信源配置（含 TechCrunch AI）。[2026 年 12 月 3 日首次云端采集](https://github.com/viccool6/ai-news-public/actions/runs/47139031888)共抓取 25 条，去重后新增 23 篇，全部成功生成 AI 摘要与评分，高分正文翻译 2 篇成功、0 篇失败，发布后共 2,728 篇新闻、1,020 篇中英正文。原有 2,705 篇的 URL、标题、摘要和中英正文比对保持不变。
 
 首轮新增新闻中，6 篇取得完整正文，13 篇仅摘要级，4 篇正文提取失败后保留 RSS 摘要；均沿用原项目的回退规则。单个信源或模型失败可能降级，需查看日志中的新增、正文提取和翻译状态，不能只以绿色勾判断数据质量。
 
@@ -79,7 +79,7 @@ python tools/preview_site.py
 
 汉字与全角标点优先查找本机 `SF Pro SC`，西文优先查找 `SF Pro Display`；找不到时回退系统中文/无衬线字体。不向访客分发字体安装包，未安装相关字体的设备会有所差异。
 
-高分且有正文的新闻显示正文；其他新闻显示摘要并保留原文入口。支持中英对照、只看中文、字号、复制链接和摘要。已接入确认的无投影流体玻璃主题页，标签置于球体内；点击可筛选，并尊重系统“减少动态效果”设置。
+已取得的正文不再因评分低而隐藏：低分新闻提供可展开的英文正文，高分新闻保持正文阅读；不完整内容明确标为原文摘录。自动中文翻译仍优先覆盖成功获取完整正文、AI 评分为 4–5 分的新闻。支持中英对照、只看中文、字号、复制链接和摘要。已接入确认的无投影流体玻璃主题页，标签置于球体内；点击可筛选，并尊重系统“减少动态效果”设置。
 
 网站暂沿用原名；改名可修改 `site.json` 后重新构建。历史内容与新闻事实来自既有归档，重要数字请回到原文核验。
 
@@ -88,3 +88,12 @@ python tools/preview_site.py
 - [GitHub 上传文件说明](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository)
 - [GitHub Pages 发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 - [手动运行 GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+## 正文获取与失败恢复
+
+- 采集依赖固定为 `googlenewsdecoder==0.1.7` 与 `selectolax==0.4.11`，已在 GitHub Runner 验证；构建前执行 `tools/preflight_collection.py`，依赖损坏会明确失败，避免所有 Google 新闻静默降级。
+- 中转链接解析后、网站重定向后，分别再次检查发布者黑名单和播客、视频、newsletter 等内容类型；拦截发生在 AI 摘要和翻译之前。被排除的既有记录保留在归档中，不进入公开目录。
+- 每轮先从本仓库归档恢复临时数据库，再由 `tools/retry_content.py --limit 20` 补抓至多 20 篇未完成正文。每篇最多自动尝试 3 次，普通失败至少间隔 1、3、7 天；403/429 至少间隔 7 天，不使用代理轮换或绕过付费墙。队列状态保存在 `content/retry-state.json`，摘要报告写入 Actions 运行摘要。
+- 补抓保留原来的文章 ID 和 `url`；解析出的媒体地址单独保存在 `canonical_url`，供阅读原文和后续去重使用。原有完整正文、已成功生成的摘要评分与已有译文不被补抓覆盖。
+- 归档保留 `fetch_error`、`link_resolver` 和模型名称，公开页面的数据不包含内部错误文本或模型密钥。
+- `python -m unittest discover -s tests -v` 验证过滤、补抓、退避和历史映射保护，GitHub Actions 每次运行都会执行。

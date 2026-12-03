@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT/"collector"))
 from src.keywords import load_keywords,matched_keywords
 from src.search import article_paragraphs,filter_boilerplate_pairs
 GROUPS=[("产业动向",["算力","数据中心","先进封装","资本开支","出口管制","液冷","光模块"]),("关键技术",["HBM","GPU","ASIC","CoWoS","CPO","DRAM"]),("芯片厂商",["NVIDIA/英伟达","TSMC/台积电","SK Hynix/海力士","Broadcom/博通"]),("大模型",["OpenAI","Anthropic"])]
-META={"id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
+META={"canonical_url","fetch_status","id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
 def main():
     source=records()
     if not source:raise RuntimeError("No historical records.")
@@ -18,7 +18,7 @@ def main():
     if extras:groups.append({"category":"其他","items":extras})
     chunks=defaultdict(dict);index=[]
     for source_article in source:
-        if source_article.get("fetch_status")=="paywalled":continue
+        if source_article.get("fetch_status") in {"paywalled","excluded"}:continue
         a=dict(source_article);a["id"]=int(a["id"])
         for k in ["industry_tags","companies"]:
             if not isinstance(a.get(k),list):a[k]=[]

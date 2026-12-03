@@ -15,7 +15,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS articles(
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  url TEXT UNIQUE NOT NULL,
- original_url TEXT,
+ original_url TEXT, canonical_url TEXT,
  title_original TEXT NOT NULL,
  title_cn TEXT, source_id TEXT, source_name TEXT, publisher TEXT, author TEXT, layer TEXT,
  published_at TEXT, updated_at TEXT, rss_published_at TEXT, date_source TEXT,
@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS articles(
 """
 
 MIGRATIONS = {
+    "canonical_url": "TEXT",
     "original_url": "TEXT", "title_cn": "TEXT", "source_id": "TEXT", "source_name": "TEXT",
     "publisher": "TEXT", "author": "TEXT", "layer": "TEXT", "published_at": "TEXT",
     "updated_at": "TEXT", "rss_published_at": "TEXT", "date_source": "TEXT",
@@ -147,7 +148,7 @@ class Storage:
     def exists_url(self, url):
         value = normalize_url(url)
         return self.conn.execute(
-            "SELECT 1 FROM articles WHERE url=? OR original_url=?", (value, value)
+            "SELECT 1 FROM articles WHERE url=? OR original_url=? OR canonical_url=?", (value, value, value)
         ).fetchone() is not None
 
     def similar_title(self, title, threshold):
@@ -162,7 +163,7 @@ class Storage:
         article = dict(article)
         article["matched_keywords"] = self._match_for(article)
         fields = [
-            "url", "original_url", "title_original", "title_cn", "source_id", "source_name",
+            "url", "original_url", "canonical_url", "title_original", "title_cn", "source_id", "source_name",
             "publisher", "author", "layer", "published_at", "updated_at", "rss_published_at",
             "date_source", "crawled_at", "rss_summary", "article_text", "summary_cn", "main_image",
             "score", "score_reason", "industry_tags", "companies", "worth_attention", "archive_file",
@@ -178,7 +179,7 @@ class Storage:
                 value = json.dumps(value, ensure_ascii=False)
             if field == "worth_attention":
                 value = 1 if value else 0
-            if field in {"url", "original_url"} and value:
+            if field in {"url", "original_url", "canonical_url"} and value:
                 value = normalize_url(value)
             values.append(value)
         self.conn.execute(
@@ -213,11 +214,11 @@ class Storage:
         self._refresh_matched(article_id)
 
     def update_metadata(self, article_id: int, metadata: dict):
-        allowed = ["url", "publisher", "author", "published_at", "updated_at", "date_source", "main_image", "article_text", "fetch_status", "fetch_error", "crawled_at", "link_resolver"]
+        allowed = ["url", "canonical_url", "publisher", "author", "published_at", "updated_at", "date_source", "main_image", "article_text", "fetch_status", "fetch_error", "crawled_at", "link_resolver"]
         fields = [name for name in allowed if name in metadata]
         if not fields:
             return
-        values = [normalize_url(metadata[name]) if name == "url" and metadata[name] else metadata[name] for name in fields]
+        values = [normalize_url(metadata[name]) if name in {"url", "canonical_url"} and metadata[name] else metadata[name] for name in fields]
         values.append(article_id)
         self.conn.execute(
             f"UPDATE articles SET {','.join(name + '=?' for name in fields)} WHERE id=?", values
