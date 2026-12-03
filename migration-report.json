@@ -1,0 +1,14 @@
+{
+  "source_site_count": 2705,
+  "export_count": 2705,
+  "index_pages": 136,
+  "reused_verified_local_records": 2648,
+  "fetched_new_or_changed_pages": 57,
+  "data_sha256": "a9312a4fa96144226f74e7baa24557ac119cf407b41ea4a0b11611db3743ed76",
+  "scope": "All articles visible in the authenticated old-site index; unavailable hidden/raw fields are noted.",
+  "old_server_changed": false,
+  "source_databases_changed": false,
+  "records_with_chinese_text": 1020,
+  "public_bilingual_records_after_boilerplate_filter": 1018,
+  "export_date_shanghai": "2026-12-03"
+}

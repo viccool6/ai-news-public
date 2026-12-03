@@ -42,7 +42,7 @@ def snapshot():
     fields={"id","url","original_url","title_original","title_cn","source_id","source_name","publisher","author","layer","published_at","updated_at","rss_published_at","date_source","crawled_at","archived_at","rss_summary","article_text","summary_cn","main_image","score","score_reason","industry_tags","companies","worth_attention","fetch_status","ai_status","matched_keywords","article_text_cn","translate_status"}
     old={a["id"]:a for a in records()};rows=[]
     for row in conn.execute("select * from articles"):
-        a={k:row[k] for k in fields if k in row.keys()}
+        a={k:row[k] for k in sorted(fields) if k in row.keys()}
         for k in ["industry_tags","companies"]:
             try:a[k]=json.loads(a.get(k) or "[]")
             except (ValueError,TypeError):a[k]=[]
@@ -50,7 +50,10 @@ def snapshot():
             if k in old.get(a["id"],{}):a[k]=old[a["id"]][k]
         rows.append(a)
     conn.close()
-    if len(rows)<len(old):raise RuntimeError("Refusing an archive shrink.")
+    current={a["id"]:a for a in rows}
+    if not set(old).issubset(current):raise RuntimeError("Refusing to lose historical IDs.")
+    if any(current[i]["url"]!=a["url"] for i,a in old.items()):raise RuntimeError("Historical ID/URL mapping changed.")
+    if len({a["url"] for a in rows})!=len(rows):raise RuntimeError("Duplicate archive URLs.")
     save(rows);print("Saved",len(rows),"durable records")
 
 if __name__=="__main__":

@@ -1,8 +1,8 @@
 {
   "archive_records": 2705,
   "published_records": 2705,
-  "records_with_chinese_text": 1020,
-  "bilingual_records": 1020,
+  "archive_records_with_chinese_text": 1020,
+  "bilingual_records": 1018,
   "article_id_sha256": "640136a474462fdc439327ae4fa0e40e1900e8c329fa9020cd924ccdb8ee0abc",
   "max_public_file_bytes": 2535121
 }

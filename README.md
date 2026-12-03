@@ -1,1 +1,83 @@
-# ai-news-public
+# AI 新闻独立站
+
+这是 `viccool6/ai-news-public` 的独立网站版本：沿用已确认的白色、深灰和风景主视觉，包含首页、全部情报、分类泡泡主题页、摘要新闻页和中英正文页。
+
+## 当前状态
+
+- 本地归档包含 2,705 篇新闻，覆盖 2026 年 12 月 3 日导出时旧站登录后全部 136 页可见列表。
+- 2,648 篇与本地恢复记录核对后复用，57 篇从旧站新出现或已变化的详情页补齐。旧服务器、原始数据库没有被修改。
+- 原始归档有 1,020 篇含中文正文；去除网页订阅推广等段落后，公开阅读数据有 1,018 篇同时含中英文正文。其余正文保持在归档中。
+- 这是网页可见内容迁移，不是服务器原始数据库的完整备份。57 篇记录中旧站没有展示的原始字段不能从网页取得，具体标记在 `migration_missing_fields`。
+- GitHub Pages 尚需在仓库设置中启用并首次发布。定时采集尚未开启；本项目不会因为上传代码就自动调用模型。
+
+## 首次上线（不需要云服务器）
+
+1. 将本文件所在目录的**内容**上传到新仓库根目录。`index.html` 和 `README.md` 应在根目录，`.github/workflows/publish.yml` 也要上传。不要将 ZIP 文件当作网站上传。
+2. 在新仓库的 Settings → Pages 中，把 Source 设为 **GitHub Actions**。
+3. 打开 Actions → **Build and publish news site** → Run workflow。首次保持采集选项不勾选，运行 `main`。
+4. 等待发布成功后，从 Settings → Pages 的 Visit site 打开。默认地址将是 `https://viccool6.github.io/ai-news-public/`；在发布完成前这个地址可能不能打开。
+
+首次运行仅使用现有新闻构建并发布，不需要模型密钥，不触发采集。失败时先查看失败步骤日志；历史数据仍在仓库。
+
+## 后续采集与更新
+
+网站由 GitHub Pages 展示；采集任务由 GitHub Actions 执行。二者分开，所以浏览网站不会调用模型。
+
+在 Settings → Secrets and variables → Actions 中设置：
+
+| 类型 | 名称 | 内容 |
+| --- | --- | --- |
+| Secret | `AI_API_KEY` | 你自己的兼容模型 API 密钥 |
+| Variable | `AI_BASE_URL` | 对应供应商的兼容 API 基础地址 |
+| Variable | `AI_MODEL` | 对应供应商实际可用的模型名称 |
+| Secret，可选 | `TRANSLATE_API_KEY` | 翻译专用密钥；不填则沿用 AI 密钥 |
+| Variable，可选 | `TRANSLATE_BASE_URL` | 翻译基础地址；不填则沿用 AI 地址 |
+| Variable，可选 | `TRANSLATE_MODEL` | 翻译模型；不填则沿用 AI 模型 |
+
+不要把密钥写进代码、README、JSON、Issue 或聊天截图。模型配置必须与你自己的供应商匹配，模型调用可能产生费用。
+
+配置后手动勾选采集选项试跑一次：恢复一次性 SQLite → 抓取最近 48 小时 → URL/标题去重 → 摘要打分 → 高分正文翻译 → 保存历史 → 构建 → 发布。采集脚本沿用原项目的 16 个信源配置；信源网络及模型服务在 GitHub 运行环境的可用性仍需首次试跑验证。单个信源或模型失败可能降级，需查看日志中的新增、失败和翻译数量，不能只以绿色勾判断数据质量。
+
+定时触发需要在手动试跑成功后另行开启，目前 workflow 仅有 `workflow_dispatch`。公共仓库的定时任务可能延迟，长期无活动也可能被 GitHub 停用，不应当作精确计时服务。
+
+## 数据与发布边界
+
+- `content/news-*.json`：持久化归档；每 500 个 ID 分文件，保留已知正文及翻译。
+- `catalog.json`：轻量新闻目录。页面首次载入先读它；搜索正文时才加载正文分块。
+- `data/articles-*.json`：公开阅读数据，每 250 个 ID 分文件。
+- `collector/`：采集程序、信源与评分规则；运行时数据库在被忽略的 `collector/data/` 中。
+- `tools/`：恢复、归档、构建、完整性检查、发布包工具。
+- `.cache/pages/`：唯一发布产物，只含网页、样式、图片和公开新闻 JSON。源码、采集配置和归档在公开仓库中仍可被任何人读取。
+- 不含旧站登录密码、服务器 SSH 信息、`.env`、模型密钥、原站数据库或本地字体文件。
+
+## 本地预览
+
+需要 Python 3.12。以下命令在项目根目录执行：
+
+```sh
+python -m pip install -r collector/requirements.txt
+python tools/build_site.py
+python tools/check_site.py
+python tools/make_pages_bundle.py
+python -m http.server 8766 --bind 127.0.0.1 --directory .cache/pages
+```
+
+浏览器访问 `http://127.0.0.1:8766/`。不要双击 HTML 使用 `file://`，否则 JSON 请求会受浏览器限制。Hash 路由支持 GitHub Pages 仓库子目录和文章直达刷新。
+
+### 采集运行数据库
+
+`python tools/content_store.py restore` 仅在 `collector/data/news.db` 不存在时运行；它拒绝覆盖已有数据库。`snapshot` 在采集后将数据写回归档，并拒绝丢失旧 ID 或改变旧 ID 对应 URL。不要在未知数据库上使用采集器的 `--reset` 参数。
+
+## 字体和文章展示
+
+汉字与全角标点优先查找本机 `SF Pro SC`，西文优先查找 `SF Pro Display`；找不到时回退系统中文/无衬线字体。不向访客分发字体安装包，未安装相关字体的设备会有所差异。
+
+高分且有正文的新闻显示正文；其他新闻显示摘要并保留原文入口。支持中英对照、只看中文、字号、复制链接和摘要。主题泡泡点击可筛选，可暂停动效并尊重系统“减少动态效果”设置。
+
+网站暂沿用原名；改名可修改 `site.json` 后重新构建。历史内容与新闻事实来自既有归档，重要数字请回到原文核验。
+
+## 参考文档
+
+- [GitHub 上传文件说明](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository)
+- [GitHub Pages 发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+- [手动运行 GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)

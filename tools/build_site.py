@@ -28,15 +28,16 @@ def main():
         cut=next((i for i,p in enumerate(en) if p.strip().upper().startswith("THE DECODER+")),None)
         if cut is not None:en,cn=en[:cut],cn[:cut]
         a["article_text"]="\n".join(en);a["article_text_cn"]="\n".join(cn)
-        chunks[a["id"]//250][str(a["id"])]={k:a.get(k,"") for k in META|{"article_text","article_text_cn","translate_status","main_image","score_reason","migration_origin","migration_missing_fields"}}
-        index.append({k:a.get(k,"") for k in META})
+        chunks[a["id"]//250][str(a["id"])]={k:a.get(k,"") for k in sorted(META|{"article_text","article_text_cn","translate_status","main_image","score_reason","migration_origin","migration_missing_fields"})}
+        index.append({k:a.get(k,"") for k in sorted(META)})
     data=ROOT/"data";data.mkdir(exist_ok=True)
     for n,items in chunks.items():(data/f"articles-{n}.json").write_text(json.dumps(items,ensure_ascii=False,separators=(",",":")))
     for p in data.glob("articles-*.json"):
         if int(p.stem.split("-")[1]) not in chunks:p.unlink()
     catalog={"schema":1,"site":json.loads((ROOT/"site.json").read_text()),"articles":index,"groups":groups,"chunks":sorted(chunks),"last_crawled_at":max(str(a.get("crawled_at") or "") for a in source),"generated_at":datetime.now(timezone.utc).isoformat()}
     (ROOT/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":")))
-    report={"archive_records":len(source),"published_records":len(index),"records_with_chinese_text":sum(bool(a.get("article_text_cn")) for a in source),"bilingual_records":sum(bool(a.get("article_text") and a.get("article_text_cn")) for a in source),"article_id_sha256":hashlib.sha256(",".join(str(a["id"]) for a in source).encode()).hexdigest(),"max_public_file_bytes":max(p.stat().st_size for p in data.glob("*.json"))}
+    public=[a for chunk in chunks.values() for a in chunk.values()]
+    report={"archive_records":len(source),"published_records":len(index),"archive_records_with_chinese_text":sum(bool(a.get("article_text_cn")) for a in source),"bilingual_records":sum(bool(a.get("article_text") and a.get("article_text_cn")) for a in public),"article_id_sha256":hashlib.sha256(",".join(str(a["id"]) for a in source).encode()).hexdigest(),"max_public_file_bytes":max(p.stat().st_size for p in data.glob("*.json"))}
     (ROOT/"build-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print(json.dumps(report,ensure_ascii=False))
 if __name__=="__main__":main()
