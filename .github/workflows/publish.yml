@@ -1,0 +1,71 @@
+name: Build and publish news site
+on:
+  workflow_dispatch:
+    inputs:
+      collect:
+        description: "先采集新新闻并调用模型（可能产生模型费用）"
+        required: false
+        type: boolean
+        default: false
+# 首次发布与密钥验证后，再启用定时触发。
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: news-public-update
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r collector/requirements.txt
+      - name: Collect only when requested
+        if: ${{ inputs.collect }}
+        env:
+          AI_ENABLED: "true"
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
+          TRANSLATE_BASE_URL: ${{ vars.TRANSLATE_BASE_URL || vars.AI_BASE_URL }}
+          TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL || vars.AI_MODEL }}
+        run: |
+          python -c "import os; assert all(os.getenv(k) for k in ['AI_API_KEY','AI_BASE_URL','AI_MODEL']), '请先配置模型密钥、地址和模型名称'"
+          python tools/content_store.py restore
+          cd collector
+          python run.py --hours 48
+          cd ..
+          python tools/content_store.py snapshot
+      - run: python tools/build_site.py
+      - run: python tools/check_site.py
+      - name: Preserve news history
+        if: ${{ inputs.collect }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content data catalog.json build-report.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: preserve collected news and rebuild public archive"
+            git push
+          fi
+      - run: python tools/make_pages_bundle.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .cache/pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4
+

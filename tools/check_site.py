@@ -1,0 +1,25 @@
+"""Check archive coverage, chunk links and publish boundaries before deployment."""
+import json,re
+from pathlib import Path
+from content_store import ROOT,records
+
+catalog=json.loads((ROOT/"catalog.json").read_text())
+archive=records();ids={a["id"] for a in catalog["articles"]};expected={a["id"] for a in archive if a.get("fetch_status")!="paywalled"}
+assert ids==expected, "Public index does not cover the expected archive"
+data={}
+for n in catalog["chunks"]:
+    p=ROOT/"data"/f"articles-{n}.json";assert p.is_file()
+    for key,a in json.loads(p.read_text()).items():
+        assert str(a["id"])==key and int(key)//250==n
+        assert key not in data
+        assert not any(k in a for k in ["ai_error","fetch_error","AI_API_KEY","LOGIN_PASSWORD_HASH"])
+        data[key]=a
+assert {int(k) for k in data}==ids
+for p in [ROOT/"catalog.json",*(ROOT/"data").glob("*.json"),*(ROOT/"content").glob("*.json")]:
+    assert p.stat().st_size<24_000_000, f"{p.name} is too large for browser upload"
+    s=p.read_text()
+    assert not re.search(r"-----BEGIN (?:OPENSSH|RSA|EC) PRIVATE KEY-----",s)
+assert (ROOT/"index.html").is_file()
+assert all((ROOT/"assets"/n).is_file() for n in ["site.css","public.css","app.js","lead-landscape.webp"])
+assert not (ROOT/".env").exists()
+print("SITE_CHECK_OK",len(ids),"articles;",sum(bool(a.get("article_text") and a.get("article_text_cn")) for a in data.values()),"bilingual records")
