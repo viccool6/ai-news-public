@@ -1,95 +1,18 @@
-name: Build and publish news site
+name: Diagnose Google News collection
 on:
-  schedule:
-    # UTC 14:00 / 22:00 = 北京时间 22:00 / 次日 06:00。
-    - cron: "0 14,22 * * *"
   workflow_dispatch:
-    inputs:
-      collect:
-        description: "先采集新新闻并调用模型（可能产生模型费用）"
-        required: false
-        type: boolean
-        default: false
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-concurrency:
-  group: news-public-update
-  cancel-in-progress: false
+  contents: read
 jobs:
-  build:
+  diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
-          # 串行任务启动时读取最新分支，保留上一轮刚提交的新闻。
           ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r collector/requirements.txt
-      - name: Collect only when requested
-        if: ${{ github.event_name == 'schedule' || inputs.collect }}
-        env:
-          AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
-          AI_API_KEY: ${{ secrets.AI_API_KEY }}
-          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
-          AI_MODEL: ${{ vars.AI_MODEL }}
-          AI_HTTP_REFERER: ${{ vars.AI_HTTP_REFERER }}
-          AI_APP_TITLE: ${{ vars.AI_APP_TITLE }}
-          AI_TIMEOUT: ${{ vars.AI_TIMEOUT || '120' }}
-          AI_RETRIES: ${{ vars.AI_RETRIES || '2' }}
-          AI_MAX_INPUT_CHARS: ${{ vars.AI_MAX_INPUT_CHARS || '12000' }}
-          AI_TEMPERATURE: ${{ vars.AI_TEMPERATURE || '0.1' }}
-          AI_USE_JSON_SCHEMA: ${{ vars.AI_USE_JSON_SCHEMA || 'true' }}
-          AI_THINKING: ${{ vars.AI_THINKING || 'false' }}
-          TRANSLATE_ENABLED: ${{ vars.TRANSLATE_ENABLED || 'true' }}
-          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
-          TRANSLATE_BASE_URL: ${{ vars.TRANSLATE_BASE_URL || vars.AI_BASE_URL }}
-          TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL || vars.AI_MODEL }}
-          TRANSLATE_BATCH_CHARS: ${{ vars.TRANSLATE_BATCH_CHARS || '3000' }}
-          TRANSLATE_TIMEOUT: ${{ vars.TRANSLATE_TIMEOUT || '180' }}
-          TRANSLATE_RETRIES: ${{ vars.TRANSLATE_RETRIES || '2' }}
-          TRANSLATE_TEMPERATURE: ${{ vars.TRANSLATE_TEMPERATURE || '0.1' }}
-          TRANSLATE_THINKING: ${{ vars.TRANSLATE_THINKING || 'false' }}
-          REQUEST_TIMEOUT: ${{ vars.REQUEST_TIMEOUT || '25' }}
-          REQUEST_RETRIES: ${{ vars.REQUEST_RETRIES || '2' }}
-          ALLOW_RSS_SUMMARY_FALLBACK: ${{ vars.ALLOW_RSS_SUMMARY_FALLBACK || 'true' }}
-          TITLE_SIMILARITY_THRESHOLD: ${{ vars.TITLE_SIMILARITY_THRESHOLD || '0.88' }}
-        run: |
-          python -c "import os; assert all(os.getenv(k) for k in ['AI_API_KEY','AI_BASE_URL','AI_MODEL']), '请先配置模型密钥、地址和模型名称'"
-          python tools/content_store.py restore
-          cd collector
-          python run.py --hours 18 --max-items 3
-          cd ..
-          python tools/content_store.py snapshot
-      - run: python tools/build_site.py
-      - run: python tools/check_site.py
-      - name: Preserve news history
-        if: ${{ github.event_name == 'schedule' || inputs.collect }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content data catalog.json topics-data.json build-report.json
-          if ! git diff --cached --quiet; then
-            git commit -m "data: preserve collected news and rebuild public archive"
-            git push
-          fi
-      - run: python tools/make_pages_bundle.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: .cache/pages
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Publish
-        id: deployment
-        uses: actions/deploy-pages@v4
-
+      - run: pip install googlenewsdecoder==0.1.7 requests
+      - run: python -u tools/diagnose_google.py
