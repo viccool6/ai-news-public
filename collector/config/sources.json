@@ -120,6 +120,14 @@
       "enabled": true
     },
     {
+      "id": "techcrunch_ai",
+      "name": "TechCrunch · Artificial Intelligence",
+      "layer": "深度产业分析",
+      "type": "rss",
+      "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+      "enabled": true
+    },
+    {
       "id": "trendforce",
       "name": "TrendForce Insights",
       "layer": "深度产业分析",
