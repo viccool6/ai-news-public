@@ -36,6 +36,8 @@ def main():
         if int(p.stem.split("-")[1]) not in chunks:p.unlink()
     catalog={"schema":1,"site":json.loads((ROOT/"site.json").read_text()),"articles":index,"groups":groups,"chunks":sorted(chunks),"last_crawled_at":max(str(a.get("crawled_at") or "") for a in source),"generated_at":datetime.now(timezone.utc).isoformat()}
     (ROOT/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":")))
+    topics={"site":catalog["site"],"groups":[{"category":g["category"],"items":[{"name":name,"count":sum(name in str(a.get("matched_keywords") or "").split("|") for a in index)} for name in g["items"]]} for g in groups],"total":len(index),"date":catalog["last_crawled_at"][:10]}
+    (ROOT/"topics-data.json").write_text(json.dumps(topics,ensure_ascii=False,separators=(",",":")))
     public=[a for chunk in chunks.values() for a in chunk.values()]
     report={"archive_records":len(source),"published_records":len(index),"archive_records_with_chinese_text":sum(bool(a.get("article_text_cn")) for a in source),"bilingual_records":sum(bool(a.get("article_text") and a.get("article_text_cn")) for a in public),"article_id_sha256":hashlib.sha256(",".join(str(a["id"]) for a in source).encode()).hexdigest(),"max_public_file_bytes":max(p.stat().st_size for p in data.glob("*.json"))}
     (ROOT/"build-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
