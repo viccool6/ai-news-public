@@ -4,3 +4,5 @@
 @media(prefers-reduced-motion:reduce){.public-bubble{animation:none}}
 
 .body-disclosure{margin-top:28px;border-top:1px solid var(--line)}.body-disclosure>summary{min-height:48px;padding:14px 0;font-size:17px;font-weight:500;color:var(--ink);cursor:pointer;list-style-position:inside}.body-disclosure>summary:hover{text-decoration:underline;text-underline-offset:4px}.body-disclosure>summary:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}.body-disclosure .body-section{border-top:0;margin-top:0;padding-top:12px}
+
+.reading-badge{display:inline-flex;align-items:center;white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-size:12px;font-weight:400;line-height:1.5;color:var(--ink-soft);background:var(--surface-2)}.reading-note{font-size:14px;line-height:1.7;color:var(--muted);margin:8px 0 16px;overflow-wrap:anywhere}.summary-basis{display:block}.article-tags .reading-badge{font-size:12px}

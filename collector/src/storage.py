@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS articles(
  title_cn TEXT, source_id TEXT, source_name TEXT, publisher TEXT, author TEXT, layer TEXT,
  published_at TEXT, updated_at TEXT, rss_published_at TEXT, date_source TEXT,
  crawled_at TEXT, archived_at TEXT DEFAULT CURRENT_TIMESTAMP,
- rss_summary TEXT, article_text TEXT, summary_cn TEXT, main_image TEXT,
+ rss_summary TEXT, article_text TEXT, summary_basis TEXT, summary_cn TEXT, main_image TEXT,
  score INTEGER, score_reason TEXT, industry_tags TEXT, companies TEXT, worth_attention INTEGER,
  archive_file TEXT, fetch_status TEXT, fetch_error TEXT,
  ai_status TEXT, ai_model TEXT, ai_error TEXT, link_resolver TEXT,
@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS articles(
 """
 
 MIGRATIONS = {
+    "summary_basis": "TEXT",
     "canonical_url": "TEXT",
     "original_url": "TEXT", "title_cn": "TEXT", "source_id": "TEXT", "source_name": "TEXT",
     "publisher": "TEXT", "author": "TEXT", "layer": "TEXT", "published_at": "TEXT",
@@ -165,7 +166,7 @@ class Storage:
         fields = [
             "url", "original_url", "canonical_url", "title_original", "title_cn", "source_id", "source_name",
             "publisher", "author", "layer", "published_at", "updated_at", "rss_published_at",
-            "date_source", "crawled_at", "rss_summary", "article_text", "summary_cn", "main_image",
+            "date_source", "crawled_at", "rss_summary", "article_text", "summary_basis", "summary_cn", "main_image",
             "score", "score_reason", "industry_tags", "companies", "worth_attention", "archive_file",
             "fetch_status", "fetch_error", "ai_status", "ai_model", "ai_error", "link_resolver",
             "matched_keywords",
@@ -194,7 +195,7 @@ class Storage:
 
     def update_ai_result(self, article_id: int, result: dict):
         fields = [
-            "title_cn", "summary_cn", "score", "score_reason", "industry_tags",
+            "summary_basis", "title_cn", "summary_cn", "score", "score_reason", "industry_tags",
             "companies", "worth_attention", "ai_status", "ai_model", "ai_error",
         ]
         values = []

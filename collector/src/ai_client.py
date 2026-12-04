@@ -8,6 +8,7 @@ import time
 import requests
 
 from .scorer import fallback
+from .reading import summary_basis
 from .utils import env_bool, extract_json
 
 SCHEMA = {
@@ -73,6 +74,7 @@ def _fallback_with_error(article: dict, message: str) -> dict:
         article.get("title_original", ""),
         article.get("article_text") or article.get("rss_summary", ""),
     )
+    result["summary_basis"] = summary_basis(article)
     result["ai_error"] = message
     return result
 
@@ -176,6 +178,7 @@ def analyze(article: dict, rules: dict, prompt_template: str, force_no_ai: bool 
             out["industry_tags"] = list(dict.fromkeys(out.get("industry_tags", [])))[:6]
             out["companies"] = list(dict.fromkeys(out.get("companies", [])))[:12]
             out["worth_attention"] = bool(out.get("worth_attention", out["score"] >= 4))
+            out["summary_basis"] = summary_basis(article)
             out["ai_status"] = "success"
             out["ai_model"] = model
             out["ai_error"] = ""

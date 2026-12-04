@@ -39,7 +39,7 @@ def restore():
 
 def snapshot():
     conn=sqlite3.connect(ROOT/"collector/data/news.db");conn.row_factory=sqlite3.Row
-    fields={"canonical_url","fetch_error","link_resolver","ai_model","translate_model","id","url","original_url","title_original","title_cn","source_id","source_name","publisher","author","layer","published_at","updated_at","rss_published_at","date_source","crawled_at","archived_at","rss_summary","article_text","summary_cn","main_image","score","score_reason","industry_tags","companies","worth_attention","fetch_status","ai_status","matched_keywords","article_text_cn","translate_status"}
+    fields={"summary_basis","canonical_url","fetch_error","link_resolver","ai_model","translate_model","id","url","original_url","title_original","title_cn","source_id","source_name","publisher","author","layer","published_at","updated_at","rss_published_at","date_source","crawled_at","archived_at","rss_summary","article_text","summary_cn","main_image","score","score_reason","industry_tags","companies","worth_attention","fetch_status","ai_status","matched_keywords","article_text_cn","translate_status"}
     old={a["id"]:a for a in records()};rows=[]
     for row in conn.execute("select * from articles"):
         a={k:row[k] for k in sorted(fields) if k in row.keys()}

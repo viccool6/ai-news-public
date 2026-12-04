@@ -7,9 +7,10 @@ from zoneinfo import ZoneInfo
 from content_store import ROOT,records
 sys.path.insert(0,str(ROOT/"collector"))
 from src.keywords import load_keywords,matched_keywords
+from src.reading import reading_state
 from src.search import article_paragraphs,filter_boilerplate_pairs
 GROUPS=[("产业动向",["算力","数据中心","先进封装","资本开支","出口管制","液冷","光模块"]),("关键技术",["HBM","GPU","ASIC","CoWoS","CPO","DRAM"]),("芯片厂商",["NVIDIA/英伟达","TSMC/台积电","SK Hynix/海力士","Broadcom/博通"]),("大模型",["OpenAI","Anthropic"])]
-META={"canonical_url","fetch_status","id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
+META={"reading_state","summary_basis","canonical_url","fetch_status","id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
 def main():
     source=records()
     if not source:raise RuntimeError("No historical records.")
@@ -29,12 +30,21 @@ def main():
         cut=next((i for i,p in enumerate(en) if p.strip().upper().startswith("THE DECODER+")),None)
         if cut is not None:en,cn=en[:cut],cn[:cut]
         a["article_text"]="\n".join(en);a["article_text_cn"]="\n".join(cn)
+        a["reading_state"]=reading_state(a)
         chunks[a["id"]//250][str(a["id"])]={k:a.get(k,"") for k in sorted(META|{"article_text","article_text_cn","translate_status","main_image","score_reason","migration_origin","migration_missing_fields"})}
         index.append({k:a.get(k,"") for k in sorted(META)})
     data=ROOT/"data";data.mkdir(exist_ok=True)
     for n,items in chunks.items():(data/f"articles-{n}.json").write_text(json.dumps(items,ensure_ascii=False,separators=(",",":")))
     for p in data.glob("articles-*.json"):
         if int(p.stem.split("-")[1]) not in chunks:p.unlink()
+    articles_dir=ROOT/"articles";articles_dir.mkdir(exist_ok=True)
+    public_ids=set()
+    for items in chunks.values():
+        for key,article in items.items():
+            public_ids.add(key)
+            (articles_dir/f"{key}.json").write_text(json.dumps(article,ensure_ascii=False,separators=(",",":")))
+    for path in articles_dir.glob("*.json"):
+        if path.stem.isdigit() and path.stem not in public_ids:path.unlink()
     search_dir=ROOT/"search";search_dir.mkdir(exist_ok=True)
     shards=[]
     for number,items in sorted(chunks.items()):
@@ -69,6 +79,8 @@ def main():
     (ROOT/"topics-data.json").write_text(json.dumps(topics,ensure_ascii=False,separators=(",",":")))
     public=[a for chunk in chunks.values() for a in chunk.values()]
     report={"archive_records":len(source),"published_records":len(index),"archive_records_with_chinese_text":sum(bool(a.get("article_text_cn")) for a in source),"bilingual_records":sum(bool(a.get("article_text") and a.get("article_text_cn")) for a in public),"article_id_sha256":hashlib.sha256(",".join(str(a["id"]) for a in source).encode()).hexdigest(),"max_public_file_bytes":max(p.stat().st_size for p in data.glob("*.json"))}
+    article_sizes=sorted(p.stat().st_size for p in articles_dir.glob("*.json") if p.stem in public_ids)
+    report.update(max_article_file_bytes=max(article_sizes),median_article_file_bytes=article_sizes[len(article_sizes)//2],reading_counts={state:sum(a["reading_state"]==state for a in public) for state in ["full","excerpt","summary"]})
     (ROOT/"build-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print(json.dumps(report,ensure_ascii=False))
 if __name__=="__main__":main()

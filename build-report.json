@@ -4,5 +4,12 @@
   "archive_records_with_chinese_text": 1033,
   "bilingual_records": 1031,
   "article_id_sha256": "66474a6db6777367e6cf71fdc15a27a7b0d551eeaf92c1849f38131f43d48ac8",
-  "max_public_file_bytes": 2546459
+  "max_public_file_bytes": 2556890,
+  "max_article_file_bytes": 106162,
+  "median_article_file_bytes": 7377,
+  "reading_counts": {
+    "full": 2307,
+    "excerpt": 62,
+    "summary": 387
+  }
 }

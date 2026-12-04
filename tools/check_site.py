@@ -15,9 +15,20 @@ for n in catalog["chunks"]:
         assert not any(k in a for k in ["ai_error","fetch_error","AI_API_KEY","LOGIN_PASSWORD_HASH"])
         data[key]=a
 assert {int(k) for k in data}==ids
+article_paths={p.stem:p for p in (ROOT/"articles").glob("*.json")}
+assert {int(k) for k in article_paths}==ids, "Per-article files do not match public IDs"
+from src.reading import reading_state
+for key,article in data.items():
+    assert json.loads(article_paths[key].read_text())==article, "Single-article payload differs from archive export"
+    assert article["reading_state"]==reading_state(article)
+for article in catalog["articles"]:
+    assert article["reading_state"]==data[str(article["id"])]["reading_state"]
+
 home=json.loads((ROOT/"home.json").read_text())
 assert home["total"]==len(ids) and len(home["articles"])<=20
 assert {a["id"] for a in home["articles"]}<=ids
+for article in home["articles"]+[home["lead"]]:
+    assert article["reading_state"]==data[str(article["id"])]["reading_state"]
 assert (ROOT/"home.json").stat().st_size<200_000, "Home payload exceeds 200KB"
 manifest=json.loads((ROOT/"search-index.json").read_text());search={}
 for name in manifest["shards"]:

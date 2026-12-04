@@ -13,6 +13,6 @@ for page in ["index.html","topics.html"]:
 if out.exists():shutil.rmtree(out)
 out.mkdir(parents=True)
 for name in ["index.html","topics.html","catalog.json","topics-data.json","build-report.json","home.json","search-index.json"]:shutil.copy2(root/name,out/name)
-for name in ["assets","data","search"]:shutil.copytree(root/name,out/name)
+for name in ["assets","data","search","articles"]:shutil.copytree(root/name,out/name)
 (out/".nojekyll").touch()
 print(out)
