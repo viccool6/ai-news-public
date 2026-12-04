@@ -15,6 +15,19 @@ for n in catalog["chunks"]:
         assert not any(k in a for k in ["ai_error","fetch_error","AI_API_KEY","LOGIN_PASSWORD_HASH"])
         data[key]=a
 assert {int(k) for k in data}==ids
+home=json.loads((ROOT/"home.json").read_text())
+assert home["total"]==len(ids) and len(home["articles"])<=20
+assert {a["id"] for a in home["articles"]}<=ids
+assert (ROOT/"home.json").stat().st_size<200_000, "Home payload exceeds 200KB"
+manifest=json.loads((ROOT/"search-index.json").read_text());search={}
+for name in manifest["shards"]:
+    for aid,text in json.loads((ROOT/name.split("?")[0]).read_text())["documents"]:
+        assert aid not in search
+        search[aid]=text
+assert set(search)==ids
+for key,a in data.items():
+    assert search[int(key)]==(a["article_text"]+" "+a["article_text_cn"]).lower(), "Full-text search lost article content"
+
 for p in [ROOT/"catalog.json",*(ROOT/"data").glob("*.json"),*(ROOT/"content").glob("*.json")]:
     assert p.stat().st_size<24_000_000, f"{p.name} is too large for browser upload"
     s=p.read_text()

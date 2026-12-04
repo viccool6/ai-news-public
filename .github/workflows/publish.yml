@@ -31,6 +31,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r collector/requirements.txt
       - run: python tools/preflight_collection.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
       - run: python -m unittest discover -s tests -v
       - name: Collect only when requested
         if: ${{ github.event_name == 'schedule' || inputs.collect }}
@@ -75,7 +78,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content data catalog.json topics-data.json build-report.json
+          git add content data search catalog.json home.json search-index.json collection-status.json topics-data.json build-report.json
           if ! git diff --cached --quiet; then
             git commit -m "data: preserve collected news and rebuild public archive"
             git push

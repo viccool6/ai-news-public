@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib,json,sys
 from collections import defaultdict
 from datetime import datetime,timezone
+from zoneinfo import ZoneInfo
 from content_store import ROOT,records
 sys.path.insert(0,str(ROOT/"collector"))
 from src.keywords import load_keywords,matched_keywords
@@ -34,9 +35,37 @@ def main():
     for n,items in chunks.items():(data/f"articles-{n}.json").write_text(json.dumps(items,ensure_ascii=False,separators=(",",":")))
     for p in data.glob("articles-*.json"):
         if int(p.stem.split("-")[1]) not in chunks:p.unlink()
-    catalog={"schema":1,"site":json.loads((ROOT/"site.json").read_text()),"articles":index,"groups":groups,"chunks":sorted(chunks),"last_crawled_at":max(str(a.get("crawled_at") or "") for a in source),"generated_at":datetime.now(timezone.utc).isoformat()}
+    search_dir=ROOT/"search";search_dir.mkdir(exist_ok=True)
+    shards=[]
+    for number,items in sorted(chunks.items()):
+        payload=json.dumps({"documents":[[int(key),(a["article_text"]+" "+a["article_text_cn"]).lower()] for key,a in items.items()]},ensure_ascii=False,separators=(",",":")).encode()
+        name=f"bodies-{number}.json";(search_dir/name).write_bytes(payload)
+        shards.append("search/"+name+"?v="+hashlib.sha256(payload).hexdigest()[:12])
+    for path in search_dir.glob("bodies-*.json"):
+        if int(path.stem.split("-")[1]) not in chunks:path.unlink()
+    search_bytes=json.dumps({"schema":1,"shards":shards},separators=(",",":")).encode()
+    (ROOT/"search-index.json").write_bytes(search_bytes)
+    search_url="search-index.json?v="+hashlib.sha256(search_bytes).hexdigest()[:12]
+    worker_url="assets/search-worker.js?v="+hashlib.sha256((ROOT/"assets/search-worker.js").read_bytes()).hexdigest()[:12]
+    status_path=ROOT/"collection-status.json"
+    status=json.loads(status_path.read_text()) if status_path.exists() else {}
+    catalog={"search_index":search_url,"search_worker":worker_url,"collection_status":status,"schema":1,"site":json.loads((ROOT/"site.json").read_text()),"articles":index,"groups":groups,"chunks":sorted(chunks),"last_crawled_at":max(str(a.get("crawled_at") or "") for a in source),"generated_at":datetime.now(timezone.utc).isoformat()}
     (ROOT/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":")))
-    topics={"site":catalog["site"],"groups":[{"category":g["category"],"items":[{"name":name,"count":sum(name in str(a.get("matched_keywords") or "").split("|") for a in index)} for name in g["items"]]} for g in groups],"total":len(index),"date":catalog["last_crawled_at"][:10]}
+    def display_day(a):
+        value=str(a.get("published_at") or a.get("rss_published_at") or a.get("crawled_at") or a.get("archived_at") or "")
+        if len(value)==10:return value
+        try:
+            parsed=datetime.fromisoformat(value.replace("Z","+00:00"))
+            if not parsed.tzinfo:parsed=parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+        except ValueError:return value[:10]
+    ordered=sorted(index,key=lambda a:(display_day(a),a["id"]),reverse=True)
+    lead=next((a for a in ordered if a.get("score",0)>=4 and a.get("ai_status")=="success" and a.get("title_cn") and a["title_cn"]!=a.get("title_original")),ordered[0] if ordered else None)
+    home={k:v for k,v in catalog.items() if k not in {"articles","chunks"}}
+    home.update(total=len(index),articles=ordered[:20],lead=lead)
+    (ROOT/"home.json").write_text(json.dumps(home,ensure_ascii=False,separators=(",",":")))
+    updated_at=status.get("completed_at") or catalog["last_crawled_at"]
+    topics={"updated_at":updated_at,"update_label":"最近采集" if status else "数据更新","partial":bool(status.get("partial")),"site":catalog["site"],"groups":[{"category":g["category"],"items":[{"name":name,"count":sum(name in str(a.get("matched_keywords") or "").split("|") for a in index)} for name in g["items"]]} for g in groups],"total":len(index),"date":catalog["last_crawled_at"][:10]}
     (ROOT/"topics-data.json").write_text(json.dumps(topics,ensure_ascii=False,separators=(",",":")))
     public=[a for chunk in chunks.values() for a in chunk.values()]
     report={"archive_records":len(source),"published_records":len(index),"archive_records_with_chinese_text":sum(bool(a.get("article_text_cn")) for a in source),"bilingual_records":sum(bool(a.get("article_text") and a.get("article_text_cn")) for a in public),"article_id_sha256":hashlib.sha256(",".join(str(a["id"]) for a in source).encode()).hexdigest(),"max_public_file_bytes":max(p.stat().st_size for p in data.glob("*.json"))}

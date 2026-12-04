@@ -39,7 +39,9 @@ def args():
     p.add_argument("--translate-id",type=int,default=0,help="只翻这一篇（按 articles.id），绕过 score/fetch/length/only-missing 全部筛选；用于改完提示词后强制重翻")
     p.add_argument("--no-translate",action="store_true",help="常规抓取时禁用自动翻译（省 API 或 dry-run）")
     p.add_argument("--force",action="store_true",help="强制执行会覆盖已有 AI/翻译结果的组合（例如 --reprocess-ai --no-ai）。默认这种组合会被拒绝，请只在明确要用规则回退覆盖历史结果时才加")
-    return p.parse_args()
+    parsed=p.parse_args()
+    if parsed.max_items<1:p.error("--max-items 必须大于 0")
+    return parsed
 
 
 def _guard_destructive_no_ai(a) -> str | None:
@@ -82,6 +84,10 @@ def _should_translate(item: dict) -> bool:
         and item.get("ai_status") == "success"
         and len(item.get("article_text") or "") > 500
     )
+
+
+def save_collection_status(report):
+    (BASE.parent/"collection-status.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
 
 
 def logging_setup():
@@ -292,13 +298,17 @@ def main():
         return 0
 
     fetched=new=dup=content_fail=summary_only=paywalled=excluded=translated_ok=translated_fail=0
+    source_failures=body_failed=ai_fallbacks=0;per_source={}
     threshold=float(os.getenv("TITLE_SIMILARITY_THRESHOLD","0.88"))
     for source in sources:
         logging.info("抓取：%s",source.get("name"))
-        items,warning=fetch_source(source,a.hours,a.max_items,blacklist=blacklist,skip_patterns=skip_patterns)
+        items,warning=fetch_source(source,a.hours,max(30,a.max_items*10),blacklist=blacklist,skip_patterns=skip_patterns)
         if warning: logging.warning("%s：%s",source.get("name"),warning)
         fetched+=len(items)
+        if warning and not items:source_failures+=1
+        source_new=0
         for item in items:
+            if source_new>=a.max_items:break
             if storage.exists_url(item["url"]) or storage.similar_title(item["title_original"],threshold):
                 dup+=1; continue
             item["original_url"]=normalize_url(item["url"])
@@ -325,6 +335,7 @@ def main():
                 item["date_source"]="rss" if item.get("rss_published_at") else "unknown"
             item["crawled_at"]=__import__("datetime").datetime.now().astimezone().isoformat()
             item["fetch_status"]=parsed.get("fetch_status",""); item["fetch_error"]=parsed.get("fetch_error",""); item["link_resolver"]=parsed.get("link_resolver","")
+            if item.get("fetch_status") == "failed":body_failed+=1
             if item.get("fetch_status") == "summary_only":
                 summary_only+=1
             if item.get("fetch_error"):
@@ -343,8 +354,9 @@ def main():
             if not item["article_text"] and not (env_bool("ALLOW_RSS_SUMMARY_FALLBACK",True) and item["rss_summary"]):
                 content_fail+=1; continue
             if a.dry_run:
-                print(json.dumps(item,ensure_ascii=False,indent=2)[:3000]); continue
+                print(json.dumps(item,ensure_ascii=False,indent=2)[:3000]); source_new+=1;continue
             item.update(analyze(item,rules,prompt,force_no_ai=a.no_ai))
+            if item.get("ai_status")!="success":ai_fallbacks+=1
             # Auto-translate 4-5 分 English bodies before save so article_text_cn
             # lands in the same INSERT. --no-translate disables this leg entirely.
             if not a.no_translate and _should_translate(item):
@@ -354,9 +366,15 @@ def main():
                 elif tr.get("translate_status") in ("partial","failed"): translated_fail+=1
                 if tr.get("translate_error"):
                     logging.info("翻译提示：%s", tr["translate_error"])
-            storage.save(item); new+=1
+            storage.save(item); new+=1;source_new+=1
             logging.info("归档 [%s分/%s] %s",item["score"],item["ai_status"],item["title_cn"])
+        per_source[source["id"]]=source_new
     storage.close()
+    if not a.dry_run and sources and source_failures==len(sources):
+        raise RuntimeError("全部信源获取失败；保留上次成功采集时间")
+    if not a.dry_run:
+        from datetime import datetime,timezone
+        save_collection_status({"completed_at":datetime.now(timezone.utc).isoformat(),"new_records":new,"accepted_new":sum(per_source.values()),"fetched_candidates":fetched,"duplicates":dup,"source_failures":source_failures,"body_failures":body_failed,"ai_fallbacks":ai_fallbacks,"translation_failures":translated_fail,"per_source":per_source,"partial":bool(source_failures or body_failed or ai_fallbacks or translated_fail)})
     print("\n===== 运行报告 =====")
     print(f"抓取：{fetched}｜新增：{new}｜重复：{dup}｜完整正文不足：{summary_only}｜付费墙：{paywalled}｜内容过滤：{excluded}｜内容失败：{content_fail}")
     print(f"翻译：{translated_ok}成功｜{translated_fail}失败或部分")
