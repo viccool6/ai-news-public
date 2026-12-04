@@ -1,15 +1,15 @@
 {
-  "archive_records": 2759,
-  "published_records": 2756,
-  "archive_records_with_chinese_text": 1033,
-  "bilingual_records": 1031,
-  "article_id_sha256": "66474a6db6777367e6cf71fdc15a27a7b0d551eeaf92c1849f38131f43d48ac8",
-  "max_public_file_bytes": 2556890,
-  "max_article_file_bytes": 106162,
-  "median_article_file_bytes": 7377,
+  "archive_records": 2777,
+  "published_records": 2773,
+  "archive_records_with_chinese_text": 1042,
+  "bilingual_records": 1040,
+  "article_id_sha256": "e918d5af6a70f45d2a290cf047310ee31c8fb68a1fd1643d435bdded9a3f9d24",
+  "max_public_file_bytes": 2557382,
+  "max_article_file_bytes": 106164,
+  "median_article_file_bytes": 7382,
   "reading_counts": {
-    "full": 2307,
+    "full": 2326,
     "excerpt": 62,
-    "summary": 387
+    "summary": 385
   }
 }
