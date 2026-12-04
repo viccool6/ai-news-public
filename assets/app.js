@@ -77,7 +77,9 @@
   var chips=selected.map(function(k){var p=new URLSearchParams(params);p.delete('keyword');selected.filter(function(v){return v!==k;}).forEach(function(v){p.append('keyword',v);});p.delete('page');return '<a class="applied-chip" href="'+E(href(p))+'">'+E(k)+' ×</a>';}).join('');
   var toolbar='<div class="result-toolbar"><div class="applied">'+chips+(q||selected.length||source||min||days?'<a class="applied-clear" href="#/archive">清空条件</a>':'')+'</div><label>排序 <select id="sortSelect"><option value="date">时间</option><option value="relevance">相关度</option><option value="score">重要性</option></select></label></div>';
   var nav='';if(pages>1){var controls=[];function link(p,label){var v=new URLSearchParams(params);v.set('page',String(p));return '<a href="'+E(href(v))+'">'+label+'</a>';}if(page>1)controls.push(link(page-1,'上一页'));for(var p=Math.max(1,page-2);p<=Math.min(pages,page+2);p++)controls.push(p===page?'<span class="current" aria-current="page">'+p+'</span>':link(p,p));if(page<pages)controls.push(link(page+1,'下一页'));nav='<nav class="pagination" aria-label="新闻分页">'+controls.join('')+'</nav>';}
+  var active=document.activeElement,focusedRow=active&&active.closest?active.closest('[data-article]'):null,focusedArticle=focusedRow?focusedRow.dataset.article:null,focusedSort=active&&active.id==='sortSelect';
   document.getElementById('archiveResults').innerHTML=toolbar+(total?'<div class="results">'+found.slice((page-1)*size,page*size).map(row).join('')+'</div>'+nav:'<div class="empty"><h2>没有符合条件的情报</h2><p>试试其他关键词或调整筛选条件。</p><a class="btn btn-ghost" href="#/archive">清空筛选</a></div>');
+  var focusTarget=focusedArticle?document.querySelector('[data-article=\"'+Number(focusedArticle)+'\"] a'):focusedSort?document.getElementById('sortSelect'):null;if(focusTarget)focusTarget.focus({preventScroll:true});
   var select=document.getElementById('sortSelect');select.value=sort;select.addEventListener('change',function(){var p=new URLSearchParams(params);p.set('sort',select.value);p.delete('page');location.hash=href(p).slice(1);});
   }
   draw();
@@ -109,5 +111,9 @@
  document.getElementById('menuButton').addEventListener('click',function(){var open=document.body.classList.toggle('menu-open');this.setAttribute('aria-expanded',String(open));});
  document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.body.classList.remove('menu-open');document.getElementById('menuButton').setAttribute('aria-expanded','false');}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();var q=document.getElementById('q');if(q)q.focus();else location.hash='/archive';}});
  window.addEventListener('hashchange',function(){window.scrollTo(0,0);render();});
- json('home.json').then(function(c){homeData=c;rows=c.articles;groups=c.groups;config=c.site;document.querySelectorAll('.wordmark,.footer-brand').forEach(function(e){e.textContent=config.title;});updateFooter(c);render();}).catch(function(e){main.innerHTML='<div class="shell empty"><h1>新闻目录暂未载入</h1><p>'+E(e.message)+'，请刷新重试。</p></div>';main.setAttribute('aria-busy','false');});
+ function timeReady(){
+ if(typeof SiteTime!=='undefined')return Promise.resolve();
+ return new Promise(function(resolve,reject){var script=document.createElement('script');script.src='assets/time.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+}
+ timeReady().then(function(){return json('home.json');}).then(function(c){homeData=c;rows=c.articles;groups=c.groups;config=c.site;document.querySelectorAll('.wordmark,.footer-brand').forEach(function(e){e.textContent=config.title;});updateFooter(c);render();}).catch(function(e){main.innerHTML='<div class="shell empty"><h1>新闻目录暂未载入</h1><p>'+E(e.message)+'，请刷新重试。</p></div>';main.setAttribute('aria-busy','false');});
 })();

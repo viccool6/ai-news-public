@@ -128,7 +128,11 @@ function scene(group,index){
  }
  requestAnimationFrame(frame);return section;
 }
-fetch('topics-data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{
+function timeReady(){
+ if(typeof SiteTime!=='undefined')return Promise.resolve();
+ return new Promise(function(resolve,reject){var script=document.createElement('script');script.src='assets/time.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+}
+timeReady().then(()=>fetch('topics-data.json',{cache:'no-store'})).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{
  if(data.site&&data.site.title){document.querySelectorAll('.brand,.footer-brand').forEach(el=>{el.textContent=data.site.title;});document.title='主题 · '+data.site.title;}
  container.replaceChildren(...data.groups.map(scene));container.setAttribute('aria-busy','false');
  document.getElementById('archiveMeta').textContent='累计归档 '+data.total.toLocaleString()+' 篇 · '+(data.update_label||'数据更新')+' '+SiteTime.minute(data.updated_at||data.date)+'（北京时间）'+(data.partial?' · 部分内容获取受限':'');

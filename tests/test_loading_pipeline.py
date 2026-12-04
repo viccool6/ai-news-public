@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -25,7 +26,7 @@ class CandidateQuotaTests(unittest.TestCase):
         return store, fetch, extract, analyze, status
 
     def test_all_source_failures_do_not_advance_success_time(self):
-        with patch.object(sys,"argv",["run.py","--source","openai_news"]), patch.object(run,"logging_setup"), patch.object(run,"Storage"), patch.object(run,"fetch_source",return_value=([],"Network unavailable")), patch.object(run,"save_collection_status") as save:
+        with patch.object(sys,"argv",["run.py","--source","openai_news"]), patch.object(run,"logging_setup"), patch.object(run,"Storage"), patch.object(run,"fetch_source",return_value=([],"[source_unavailable] Network unavailable")), patch.object(run,"save_collection_status") as save:
             with self.assertRaisesRegex(RuntimeError,"全部信源"):
                 run.main()
             save.assert_not_called()
@@ -52,12 +53,29 @@ class CandidateQuotaTests(unittest.TestCase):
         self.assertEqual(status.call_args.args[0]["accepted_new"], 1)
 
 
+class FeedHealthTests(unittest.TestCase):
+    def test_valid_empty_feed_is_not_a_network_failure(self):
+        from src.fetchers import fetch_source
+        feed=SimpleNamespace(entries=[],feed={"title":"Valid empty feed"},status=200)
+        with patch("src.fetchers.feedparser.parse",return_value=feed):
+            self.assertEqual(fetch_source({"type":"rss","url":"https://example.com/rss"},18,30),([],None))
+
+    def test_http_failure_has_an_explicit_failure_marker(self):
+        from src.fetchers import fetch_source
+        feed=SimpleNamespace(entries=[],feed={},status=403,bozo_exception=RuntimeError("HTTP 403"))
+        with patch("src.fetchers.feedparser.parse",return_value=feed):
+            items,warning=fetch_source({"type":"rss","url":"https://example.com/rss"},18,30)
+        self.assertFalse(items)
+        self.assertTrue(warning.startswith("[source_unavailable]"))
+
+
 class UpdateTimeTests(unittest.TestCase):
     def test_shanghai_midnight_and_naive_sqlite_utc(self):
         script = """
 const assert=require('node:assert/strict'),t=require('./assets/time.js');
 assert.equal(t.minute('2026-12-03T16:07:42+00:00'),'2026-12-04 00:07');
 assert.equal(t.day('2026-12-03T16:07:42Z'),'2026-12-04');
+assert.equal(t.minute('2026-12-03T16:07:42.218757+00:00'),'2026-12-04 00:07');
 assert.equal(t.minute('2026-12-03 16:07:42'),'2026-12-04 00:07');
 assert.equal(t.day('2026-12-03'),'2026-12-03');
 assert.equal(t.minute('invalid'),'');

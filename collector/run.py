@@ -305,7 +305,7 @@ def main():
         items,warning=fetch_source(source,a.hours,max(30,a.max_items*10),blacklist=blacklist,skip_patterns=skip_patterns)
         if warning: logging.warning("%s：%s",source.get("name"),warning)
         fetched+=len(items)
-        if warning and not items:source_failures+=1
+        if warning and str(warning).startswith("[source_unavailable]"):source_failures+=1
         source_new=0
         for item in items:
             if source_new>=a.max_items:break

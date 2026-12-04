@@ -84,12 +84,15 @@ def fetch_source(source: dict, hours: int, max_items: int, blacklist=(), skip_pa
     url = _feed_url(source)
     parsed = feedparser.parse(url)
     if not parsed.entries:
+        status=getattr(parsed,"status",0)
+        if not getattr(parsed,"bozo_exception",None) and (not status or 200<=status<300) and getattr(parsed,"feed",{}):
+            return [],None
         base = str(getattr(parsed, "bozo_exception", "RSS无条目"))
         if source.get("requires_proxy"):
             # The source is explicitly marked as needing a proxy. Log clearly
             # so a nightly cron doesn't look like a real failure.
             base = f"[requires_proxy] {base}（当前环境访问不了，已跳过）"
-        return [], base
+        return [], "[source_unavailable] "+base
     cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
     out = []
     blocked = 0
