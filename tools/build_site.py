@@ -11,6 +11,13 @@ from src.reading import reading_state
 from src.search import article_paragraphs,filter_boilerplate_pairs
 GROUPS=[("产业动向",["算力","数据中心","先进封装","资本开支","出口管制","液冷","光模块"]),("关键技术",["HBM","GPU","ASIC","CoWoS","CPO","DRAM"]),("芯片厂商",["NVIDIA/英伟达","TSMC/台积电","SK Hynix/海力士","Broadcom/博通"]),("大模型",["OpenAI","Anthropic"])]
 META={"reading_state","summary_basis","canonical_url","fetch_status","id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
+def select_featured(ordered,limit=5):
+    selected=[a for a in ordered if a.get("score",0)>=4 and a.get("ai_status")=="success" and a.get("title_cn") and a["title_cn"]!=a.get("title_original")][:limit]
+    selected_ids={a["id"] for a in selected}
+    selected.extend(a for a in ordered if a["id"] not in selected_ids)
+    return selected[:limit]
+
+
 def main():
     source=records()
     if not source:raise RuntimeError("No historical records.")
@@ -70,9 +77,9 @@ def main():
             return parsed.astimezone(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
         except ValueError:return value[:10]
     ordered=sorted(index,key=lambda a:(display_day(a),a["id"]),reverse=True)
-    lead=next((a for a in ordered if a.get("score",0)>=4 and a.get("ai_status")=="success" and a.get("title_cn") and a["title_cn"]!=a.get("title_original")),ordered[0] if ordered else None)
+    leads=select_featured(ordered)
     home={k:v for k,v in catalog.items() if k not in {"articles","chunks"}}
-    home.update(total=len(index),articles=ordered[:20],lead=lead)
+    home.update(total=len(index),articles=ordered[:20],lead=leads[0] if leads else None,leads=leads)
     (ROOT/"home.json").write_text(json.dumps(home,ensure_ascii=False,separators=(",",":")))
     updated_at=status.get("completed_at") or catalog["last_crawled_at"]
     topics={"updated_at":updated_at,"update_label":"最近采集" if status else "数据更新","partial":bool(status.get("partial")),"site":catalog["site"],"groups":[{"category":g["category"],"items":[{"name":name,"count":sum(name in str(a.get("matched_keywords") or "").split("|") for a in index)} for name in g["items"]]} for g in groups],"total":len(index),"date":catalog["last_crawled_at"][:10]}

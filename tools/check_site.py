@@ -27,7 +27,10 @@ for article in catalog["articles"]:
 home=json.loads((ROOT/"home.json").read_text())
 assert home["total"]==len(ids) and len(home["articles"])<=20
 assert {a["id"] for a in home["articles"]}<=ids
-for article in home["articles"]+[home["lead"]]:
+assert len(home["leads"])==min(5,len(ids))
+assert len({a["id"] for a in home["leads"]})==len(home["leads"])
+assert home["lead"]==home["leads"][0]
+for article in home["articles"]+home["leads"]:
     assert article["reading_state"]==data[str(article["id"])]["reading_state"]
 assert (ROOT/"home.json").stat().st_size<200_000, "Home payload exceeds 200KB"
 manifest=json.loads((ROOT/"search-index.json").read_text());search={}
@@ -44,7 +47,7 @@ for p in [ROOT/"catalog.json",*(ROOT/"data").glob("*.json"),*(ROOT/"content").gl
     s=p.read_text()
     assert not re.search(r"-----BEGIN (?:OPENSSH|RSA|EC) PRIVATE KEY-----",s)
 assert (ROOT/"index.html").is_file()
-assert all((ROOT/"assets"/n).is_file() for n in ["site.css","public.css","app.js","lead-landscape.webp"])
+assert all((ROOT/"assets"/n).is_file() for n in ["site.css","public.css","app.js","loading.js","lead-landscape.webp"])
 assert not (ROOT/".env").exists()
 topics=json.loads((ROOT/"topics-data.json").read_text())
 assert topics["total"]==len(ids)
