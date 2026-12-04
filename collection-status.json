@@ -1,0 +1,31 @@
+{
+  "completed_at": "2026-12-04T03:01:26.435220+00:00",
+  "new_records": 25,
+  "accepted_new": 24,
+  "fetched_candidates": 118,
+  "duplicates": 11,
+  "source_failures": 4,
+  "body_failures": 9,
+  "ai_fallbacks": 1,
+  "translation_failures": 0,
+  "per_source": {
+    "openai_news": 1,
+    "deepmind_blog": 0,
+    "nvidia_newsroom": 3,
+    "nvidia_blog": 1,
+    "the_decoder": 3,
+    "import_ai": 0,
+    "google_hbm": 3,
+    "google_cowos": 3,
+    "google_ai_capex": 3,
+    "google_people": 3,
+    "bing_hbm": 0,
+    "bing_capex": 0,
+    "bing_cowos": 0,
+    "bing_people": 0,
+    "techcrunch_ai": 3,
+    "trendforce": 0,
+    "semiwiki": 1
+  },
+  "partial": true
+}
