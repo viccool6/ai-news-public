@@ -88,13 +88,14 @@ function scene(group,index){
  const total=document.createElement('span');total.className='group-count';total.textContent=group.items.length+' 个主题';head.append(total);section.append(head);
  const stage=document.createElement('div');stage.className='stage';stage.setAttribute('role','group');stage.setAttribute('aria-label',group.category);section.append(stage);
  const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');stage.append(canvas);
- const palette=palettes[index%palettes.length],layout=layouts[index]||layouts[0];let hovering=-1,focused=-1,pointer=[0,0],visible=true;
+ const count=group.items.length;if(count>7)throw new Error('Too many topics in one group');
+ const palette=palettes[group.palette_index??index%palettes.length],layout=group.dimension==='sector'?[[150,110,92],[450,110,92],[150,320,92],[450,320,92]]:['company','event'].includes(group.dimension)?[[100,115,76],[300,115,76],[500,115,76],[100,315,76],[300,315,76],[500,315,76]]:count===5?layouts[0]:layouts.slice().sort((a,b)=>a.length-b.length).find(l=>l.length>=count)||layouts[0];let hovering=-1,focused=-1,pointer=[0,0],visible=true;
  const items=group.items.map((item,i)=>{
-  const a=document.createElement('a');a.className='sphere'+(layout[i][2]<45?' is-small':'');a.href=base+'#/archive?keyword='+encodeURIComponent(item.name);a.setAttribute('aria-label',item.name+'，'+item.count+'篇');a.style.setProperty('--base',palette[0]);a.style.setProperty('--shade',palette[1]);
+  const a=document.createElement('a');a.className='sphere'+(layout[i][2]<45?' is-small':'');const params=new URLSearchParams(item.sector?{sector:item.sector}:item.event?{event:item.event}:{keyword:item.name});a.href=base+'#/archive?'+params.toString();a.setAttribute('aria-label',item.name+'，'+item.count+'篇');a.style.setProperty('--base',palette[0]);a.style.setProperty('--shade',palette[1]);
   const surface=document.createElement('span');surface.className='surface';surface.setAttribute('aria-hidden','true');a.append(surface);
   const caption=document.createElement('span');caption.className='caption';
   const names=item.name.split('/');
-  const label=document.createElement('span');label.className='sphere-name';label.textContent=names[0];caption.append(label);
+  const label=document.createElement('span');label.className='sphere-name';if(item.lines){item.lines.forEach(line=>{const span=document.createElement('span');span.className='label-line';span.textContent=line;label.append(span);});}else label.textContent=names[0];caption.append(label);
   const count=document.createElement('span');count.className='sphere-count';if(names[1]){const alias=document.createElement('span');alias.className='alias-inline';alias.textContent=names[1]+' · ';count.append(alias);}count.append(document.createTextNode(item.count+'篇'));caption.append(count);a.append(caption);
   a.addEventListener('pointerenter',()=>{hovering=i;});a.addEventListener('pointerleave',()=>{hovering=-1;});
   a.addEventListener('focus',()=>{focused=i;});a.addEventListener('blur',()=>{focused=-1;});stage.append(a);return a;
@@ -104,9 +105,9 @@ function scene(group,index){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;stage.classList.remove('webgl-ready');canvas.style.display='none';});
  stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();pointer=[(e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1];});stage.addEventListener('pointerleave',()=>{pointer=[0,0];});
  const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;},{rootMargin:'80px'});observer.observe(stage);
- let last=performance.now(),clock=0;const emphasis=new Float32Array(items.length);
+ let last=performance.now(),clock=0,initialized=false;const emphasis=new Float32Array(items.length);
  function frame(now){
-  requestAnimationFrame(frame);if(!visible||document.hidden){last=now;return;}if(now-last<32)return;
+  requestAnimationFrame(frame);if((!visible||document.hidden)&&initialized){last=now;return;}if(now-last<32&&initialized)return;
   const dt=Math.min((now-last)/1000,.08);last=now;const active=focused>=0?focused:hovering;
   if(!reduced.matches&&active<0)clock+=dt;const t=reduced.matches?0:clock;
   const nodes=[];const scale=stage.getBoundingClientRect().width/600;
@@ -124,6 +125,7 @@ function scene(group,index){
    a.style.setProperty('--orb-x',sway*scale+'px');a.style.setProperty('--orb-y',(lift-emphasis[i]*10)*scale+'px');a.style.setProperty('--orb-scale',1+emphasis[i]*.055);
 
   });
+  initialized=true;
   if(draw){const signature=JSON.stringify([nodes,pointer,t,canvas.clientWidth,canvas.clientHeight]);if(signature!==lastDraw){draw(nodes,pointer,t);lastDraw=signature;}stage.classList.add('webgl-ready');}
  }
  requestAnimationFrame(frame);return section;
@@ -132,8 +134,9 @@ function timeReady(){
  if(typeof SiteTime!=='undefined')return Promise.resolve();
  return new Promise(function(resolve,reject){var script=document.createElement('script');script.src='assets/time.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});
 }
-timeReady().then(()=>fetch('topics-data.json',{cache:'no-store'})).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{
+timeReady().then(()=>fetch('topics-taxonomy.json',{cache:'no-store'})).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{
  if(data.site&&data.site.title){document.querySelectorAll('.brand,.footer-brand').forEach(el=>{el.textContent=data.site.title;});document.title='主题 · '+data.site.title;}
+ const note=document.getElementById('taxonomyNote');if(note){note.textContent='产业方向依据现有标签与标题摘要自动整理，一篇新闻可涉及多个方向。';if(data.review_count){const a=document.createElement('a');a.href=base+'#/archive?review=1';a.textContent='查看待确认 '+data.review_count+' 篇';note.append(document.createTextNode(' '),a);}}
  container.replaceChildren(...data.groups.map(scene));container.setAttribute('aria-busy','false');
  document.getElementById('archiveMeta').textContent='累计归档 '+data.total.toLocaleString()+' 篇 · '+(data.update_label||'数据更新')+' '+SiteTime.minute(data.updated_at||data.date)+'（北京时间）'+(data.partial?' · 部分内容获取受限':'');
 }).catch(()=>{container.setAttribute('aria-busy','false');container.innerHTML='<p class="loading">主题暂未载入，请刷新重试。</p>';});

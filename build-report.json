@@ -4,9 +4,16 @@
   "archive_records_with_chinese_text": 1042,
   "bilingual_records": 1040,
   "article_id_sha256": "e918d5af6a70f45d2a290cf047310ee31c8fb68a1fd1643d435bdded9a3f9d24",
-  "max_public_file_bytes": 2557382,
-  "max_article_file_bytes": 106164,
-  "median_article_file_bytes": 7382,
+  "max_public_file_bytes": 2608293,
+  "sector_counts": {
+    "chips": 1347,
+    "infrastructure": 987,
+    "models": 589,
+    "applications": 256
+  },
+  "sector_review_count": 690,
+  "max_article_file_bytes": 106384,
+  "median_article_file_bytes": 7586,
   "reading_counts": {
     "full": 2326,
     "excerpt": 62,

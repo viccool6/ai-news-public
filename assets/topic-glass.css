@@ -14,3 +14,7 @@
 @media(max-width:450px){.sphere-name{font-size:12px}.sphere-count{font-size:11px}.caption{gap:4px}.group h2{font-size:20px}}
 
 @media(max-width:360px){.sphere-count .alias-inline{display:none}}
+
+.label-line{display:block;white-space:nowrap;line-height:1.35}.taxonomy-note{font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 24px}.taxonomy-note a{text-decoration:underline;text-underline-offset:3px}
+
+.group-count{white-space:nowrap;flex-shrink:0}.stage canvas{opacity:0}.stage.webgl-ready canvas{opacity:1}

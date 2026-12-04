@@ -27,3 +27,5 @@
 
 @media(prefers-reduced-motion:no-preference){.loading-glass{animation:loading-appear 180ms ease 120ms both}}
 @keyframes loading-appear{from{opacity:0}to{opacity:1}}
+
+.filter-bar{flex-wrap:wrap}.filter-pick{min-width:120px}.taxonomy-note{font-size:14px;line-height:1.7;color:var(--muted);margin:12px 0 6px;overflow-wrap:anywhere}.taxonomy-note a{text-decoration:underline;text-underline-offset:3px}

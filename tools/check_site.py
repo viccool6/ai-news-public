@@ -18,9 +18,13 @@ assert {int(k) for k in data}==ids
 article_paths={p.stem:p for p in (ROOT/"articles").glob("*.json")}
 assert {int(k) for k in article_paths}==ids, "Per-article files do not match public IDs"
 from src.reading import reading_state
+from src.taxonomy import classify
 for key,article in data.items():
     assert json.loads(article_paths[key].read_text())==article, "Single-article payload differs from archive export"
     assert article["reading_state"]==reading_state(article)
+    facets=classify(article)
+    assert article["sectors"]==facets["sectors"] and article["event_types"]==facets["event_types"]
+    assert article["sector_review"]==facets["sector_review"]
 for article in catalog["articles"]:
     assert article["reading_state"]==data[str(article["id"])]["reading_state"]
 
@@ -49,11 +53,17 @@ for p in [ROOT/"catalog.json",*(ROOT/"data").glob("*.json"),*(ROOT/"content").gl
 assert (ROOT/"index.html").is_file()
 assert all((ROOT/"assets"/n).is_file() for n in ["site.css","public.css","app.js","loading.js","lead-landscape.webp"])
 assert not (ROOT/".env").exists()
-topics=json.loads((ROOT/"topics-data.json").read_text())
-assert topics["total"]==len(ids)
-for group in topics["groups"]:
-    for item in group["items"]:
-        assert item["count"]==sum(item["name"] in str(a.get("matched_keywords") or "").split("|") for a in catalog["articles"])
+for topic_file in ["topics-data.json","topics-taxonomy.json"]:
+    topics=json.loads((ROOT/topic_file).read_text())
+    assert topics["total"]==len(ids)
+    for group in topics["groups"]:
+        for item in group["items"]:
+            if "sector" in item:expected_count=sum(item["sector"] in a["sectors"] for a in catalog["articles"])
+            elif "event" in item:expected_count=sum(item["event"] in a["event_types"] for a in catalog["articles"])
+            else:expected_count=sum(item["name"] in str(a.get("matched_keywords") or "").split("|") for a in catalog["articles"])
+            assert item["count"]==expected_count
+        assert len(group["items"])<=7, "Glass layout supports up to seven nodes per group"
+    assert topics["review_count"]==sum(a["sector_review"] for a in catalog["articles"])
 for p in [ROOT/"index.html",ROOT/"topics.html",*(ROOT/"assets").glob("*.js")]:
     assert not re.search(r"https?://(?:127\.0\.0\.1|localhost)(?::\d+)?",p.read_text()),f"Localhost link in {p.name}"
 assert all((ROOT/"assets"/name).is_file() for name in ["topic-glass.js","topic-glass.css"])

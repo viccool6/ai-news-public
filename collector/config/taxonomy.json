@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "sectors": [
+    {"id": "chips", "name": "芯片与半导体", "lines": ["芯片与", "半导体"], "tags": ["半导体材料", "设备", "半导体设备", "测试设备", "测试", "晶圆代工", "存储芯片", "芯片设计", "先进封装"]},
+    {"id": "infrastructure", "name": "算力与基础设施", "lines": ["算力与", "基础设施"], "tags": ["光通信", "服务器/系统", "AI服务器", "数据中心", "云厂商", "电力/散热"]},
+    {"id": "models", "name": "模型与智能体", "lines": ["模型与", "智能体"], "tags": ["大模型"]},
+    {"id": "applications", "name": "应用与商业化", "lines": ["应用与", "商业化"], "tags": ["AI应用", "企业应用", "AI编程", "汽车", "智能制造", "机器人", "自动驾驶"]}
+  ],
+  "technical_groups": [
+    {"category": "技术主题 · 计算存储", "items": ["算力", "GPU", "ASIC", "HBM", "DRAM"]},
+    {"category": "技术主题 · 制造基建", "items": ["数据中心", "先进封装", "CoWoS", "光模块", "CPO", "液冷"]}
+  ],
+  "company_keywords": ["NVIDIA/英伟达", "TSMC/台积电", "SK Hynix/海力士", "Broadcom/博通", "OpenAI", "Anthropic"],
+  "events": [
+    {"id": "capex", "name": "资本开支", "patterns": ["资本开支", "资本支出", "capex", "capital expenditure", "capital spending"]},
+    {"id": "policy", "name": "政策监管", "patterns": ["出口管制", "出口限制", "政策", "监管", "反垄断", "export control", "export restriction", "regulat", "legislation", "antitrust"]},
+    {"id": "earnings", "name": "财报业绩", "patterns": ["财报", "季度业绩", "营收", "业绩指引", "earnings", "financial results", "revenue", "quarterly results"]},
+    {"id": "funding", "name": "融资并购", "patterns": ["融资", "募资", "并购", "收购", "上市首日", "申请上市", "首次公开募股", "\\bIPO\\b", "funding round", "fundrais", "\\bacquires?\\b", "\\bacquired\\b", "acquisition of", "\\bmerger\\b", "raises? .*million"]},
+    {"id": "product", "name": "产品发布", "patterns": ["发布", "推出", "开源", "\\blaunch(?:es|ed)?\\b", "\\breleases?\\b", "\\bintroduc(?:es|ed)\\b"]},
+    {"id": "business", "name": "合作采购", "patterns": ["合作", "采购", "订单", "供货", "签约", "partnership", "partners? with", "supply agreement", "procurement", "\\bpurchas", "\\bcontract\\b"]}
+  ]
+}

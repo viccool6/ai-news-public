@@ -78,7 +78,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content data search articles catalog.json home.json search-index.json collection-status.json topics-data.json build-report.json
+          git add content data search articles catalog.json home.json search-index.json collection-status.json topics-data.json topics-taxonomy.json build-report.json
           if ! git diff --cached --quiet; then
             git commit -m "data: preserve collected news and rebuild public archive"
             git push
