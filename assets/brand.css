@@ -1,3 +1,5 @@
-.brand-lockup{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;flex-shrink:0;white-space:nowrap;text-decoration:none}
-.brand-lockup .brand-cn{line-height:1.15;letter-spacing:-.035em}
-.brand-lockup .brand-en{font-size:11px;line-height:1.2;font-weight:400;letter-spacing:.01em;color:var(--muted)}
+.brand-lockup{display:inline-flex;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:8px;flex-shrink:0;white-space:nowrap;text-decoration:none}
+.brand-lockup .brand-cn,.brand-lockup .brand-en{font-size:inherit;line-height:1.15;font-weight:inherit;color:inherit}
+.brand-lockup .brand-cn{letter-spacing:-.035em}.brand-lockup .brand-en{letter-spacing:-.02em}
+
+footer .footer-inner{justify-content:flex-end}footer .footer-meta,footer #archiveMeta{margin-top:0}

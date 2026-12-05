@@ -25,7 +25,7 @@
  }
  function updateFooter(c){
   var status=c.collection_status||{},stamp=status.completed_at||c.last_crawled_at;
-  document.getElementById('footerMeta').textContent='累计归档 '+Number(c.total||c.articles.length).toLocaleString()+' 篇 · '+(status.completed_at?'最近采集 ':'数据更新 ')+SiteTime.minute(stamp)+'（北京时间）'+(status.partial?' · 部分内容获取受限':'');
+  document.getElementById('footerMeta').textContent='累计归档 '+Number(c.total||c.articles.length).toLocaleString()+' 篇 · '+(status.completed_at?'最近采集 ':'数据更新 ')+SiteTime.minute(stamp)+'（北京时间）';
  }
  function ensureCatalog(){
   if(!catalogLoading)catalogLoading=json('catalog.json').then(function(c){catalog=c;rows=c.articles;updateFooter(c);return c;}).catch(function(e){catalogLoading=null;throw e;});
