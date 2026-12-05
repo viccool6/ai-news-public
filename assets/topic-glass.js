@@ -60,7 +60,7 @@
    const anchor=sections.find(section=>'#'+section.id===location.hash);
    if(anchor){anchor.scrollIntoView();setCurrent(anchor.id);}
   }
-  if(data.site&&data.site.title){document.querySelectorAll('.brand,.footer-brand').forEach(el=>{el.textContent=data.site.title;});document.title='主题 · '+data.site.title;}
+  if(data.site&&data.site.title){if(typeof SiteBrand!=='undefined')SiteBrand.apply(data.site);document.title='主题 · '+(typeof SiteBrand!=='undefined'?SiteBrand.title(data.site):data.site.title);}
   document.getElementById('archiveMeta').textContent='累计归档 '+Number(data.total).toLocaleString('zh-CN')+' 篇 · '+(data.update_label||'数据更新')+' '+SiteTime.minute(data.updated_at||data.date)+'（北京时间）'+(data.partial?' · 部分内容获取受限':'');
  }
  async function load(){

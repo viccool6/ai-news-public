@@ -118,14 +118,15 @@
   var width=track.clientWidth,observer=new ResizeObserver(function(){if(track.clientWidth!==width){width=track.clientWidth;go(featuredIndex,false);}});observer.observe(track);go(featuredIndex,false);
   return function(){observer.disconnect();cancelAnimationFrame(frame);track.removeEventListener('scroll',scrolled);track.removeEventListener('keydown',keyed);prev.removeEventListener('click',previous);next.removeEventListener('click',following);};
  }
+ function brandTitle(){return typeof SiteBrand!=='undefined'?SiteBrand.title(config):config.title;}
  function home(){
-  header('home');document.body.className='page-search home-view';document.title=config.title;
+  header('home');document.body.className='page-search home-view';document.title=brandTitle();
   var latest=homeData.articles,featured=homeData.leads||(homeData.lead?[homeData.lead]:latest.slice(0,5));
-  main.innerHTML='<div class="shell"><section class="intro"><div><p class="intro-date">'+E(new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'long',day:'numeric'}).format(new Date()))+'</p><h1>把变化，看清楚。</h1><p class="intro-description">'+E(config.description)+'</p></div><div class="intro-search"><a class="search-field" href="#/archive">'+icon('search',18)+'<span>搜索情报</span></a></div></section>'+featuredMarkup(featured)+'<section class="news-section"><div class="section-heading"><h2>最新情报</h2>'+topicTabs()+'</div><div class="results">'+latest.slice(0,6).map(row).join('')+'</div><a class="browse-more" href="#/archive">查看更多情报 '+icon('arrow',18)+'</a></section><section class="theme-band"><h2>持续关注的主题</h2><div class="theme-band-links">'+facetDefinitions('sectors').map(function(g){return '<a href="'+href({sector:g.id})+'">'+E(g.name)+'</a>';}).join('')+'</div></section></div>';
+  main.innerHTML='<div class="shell"><section class="home-toolbar" aria-label="日期与搜索"><h1 class="sr-only">'+E(brandTitle())+'</h1><time class="home-date" datetime="'+SiteTime.day(new Date().toISOString())+'">'+E(new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'long',day:'numeric'}).format(new Date()))+'</time><a class="search-field home-search" href="#/archive" aria-label="搜索情报">'+icon('search',18)+'<span>搜索情报</span></a></section>'+featuredMarkup(featured)+'<section class="news-section"><div class="section-heading"><h2>最新情报</h2>'+topicTabs()+'</div><div class="results">'+latest.slice(0,6).map(row).join('')+'</div><a class="browse-more" href="#/archive">查看更多情报 '+icon('arrow',18)+'</a></section><section class="theme-band"><h2>持续关注的主题</h2><div class="theme-band-links">'+facetDefinitions('sectors').map(function(g){return '<a href="'+href({sector:g.id})+'">'+E(g.name)+'</a>';}).join('')+'</div></section></div>';
   carouselCleanup=bindFeatured();
  }
  async function archive(params,token){
-  header('archive');document.body.className='page-search';document.title='全部情报 · '+config.title;
+  header('archive');document.body.className='page-search';document.title='全部情报 · '+brandTitle();
   if(!catalog){showLoading('catalog','正在载入新闻目录');await ensureCatalog();if(token!==renderId)return;endLoading();}
   var q=String(params.get('q')||'').trim().toLowerCase(),terms=q.split(/\s+/).filter(Boolean),selected=params.getAll('keyword'),bodies,searchLimited=false,searchPending=Boolean(q);
   main.innerHTML='<div class="shell"><section class="intro archive-intro page-intro"><div><h1>'+(q?'搜索结果':'全部情报')+'</h1><p class="intro-description">从新闻、公司与技术主题中，找到你关心的进展。</p></div></section>'+filterForm(params)+taxonomyNote(params.get('review')==='1')+companyNote(params)+'<p class="public-status" role="status">'+(q?'正在搜索新闻…':'正在筛选新闻…')+'</p><div id="archiveResults"></div></div>';
@@ -168,7 +169,7 @@
   var a=await article(id);if(token!==renderId)return;endLoading();
   var en=lines(a.article_text),zh=lines(a.article_text_cn),has=en.length>0||zh.length>0,mode=params.get('view')==='cn'?'cn':'both',url=sourceURL(a.canonical_url||a.url),sourceLink=url?'<a class="text-action" href="'+E(url)+'" target="_blank" rel="noopener noreferrer">阅读原文 '+icon('arrow',16)+'</a>':'';
   var complete=readingState(a)==='full',readingLabel=complete?(zh.length&&en.length?'中英正文':zh.length?'中文正文':'新闻正文'):'原文摘录';
-  document.title=title(a)+' · '+config.title;document.body.className='page-article'+(has?' has-body':'');
+  document.title=title(a)+' · '+brandTitle();document.body.className='page-article'+(has?' has-body':'');
   var body='';
   if(has){body='<section class="body-section" id="body"><div class="body-toolbar"><h2>'+E(readingLabel)+'</h2><div class="reading-controls">'+(zh.length&&en.length?'<span class="seg" id="viewSeg"><button data-view="both" aria-pressed="'+String(mode==='both')+'" class="'+(mode==='both'?'on':'')+'" type="button">中英对照</button><button data-view="cn" aria-pressed="'+String(mode==='cn')+'" class="'+(mode==='cn'?'on':'')+'" type="button">只看中文</button></span>':'')+'<div class="font-control"><span>字号</span><span class="seg" id="fsSeg"><button data-fs="0.9" type="button">小</button><button data-fs="1" type="button">中</button><button data-fs="1.15" type="button">大</button></span></div></div></div>'+(!complete?'<p class="translation-note">以下为已获取的原文片段，可能不完整。</p>':!zh.length?'<p class="translation-note">以下为来源原文。</p>':'')+'<div id="articleBody" class="article-body'+(zh.length&&(mode==='cn'||!en.length)?' only-cn':'')+'">'+en.map(function(p,i){return '<div class="pair"><span class="lang-label label-en" aria-hidden="true">EN</span><p class="en" lang="en">'+E(p)+'</p>'+(zh[i]?'<span class="lang-label label-zh" aria-hidden="true">中文</span><p class="zh" lang="zh-CN">'+E(zh[i])+'</p>':'')+'</div>';}).join('')+zh.slice(en.length).map(function(p){return '<div class="pair"><span class="lang-label label-zh">中文</span><p class="zh">'+E(p)+'</p></div>';}).join('')+'</div></section>';}
   if(has&&(Number(a.score||0)<4||!complete))body='<details class="body-disclosure"><summary>'+(complete?'阅读全文':'阅读原文摘录')+'</summary>'+body+'</details>';
@@ -195,7 +196,7 @@
  }
  function bootstrap(){
   main.setAttribute('aria-busy','true');
-  Promise.all([timeReady(),loadingReady()]).then(function(){showLoading('catalog','正在载入最新新闻');return json('home.json');}).then(function(c){homeData=c;rows=c.articles;groups=c.groups;config=c.site;document.querySelectorAll('.wordmark,.footer-brand').forEach(function(e){e.textContent=config.title;});updateFooter(c);render();}).catch(function(e){endLoading();main.innerHTML='<div class="shell empty"><h1>新闻目录暂未载入</h1><p>'+E(e.message||'加载暂未完成')+'，请重试。</p><button class="btn" type="button" id="retryBootstrap">重试</button></div>';document.getElementById('retryBootstrap').addEventListener('click',bootstrap);main.setAttribute('aria-busy','false');});
+  Promise.all([timeReady(),loadingReady()]).then(function(){showLoading('catalog','正在载入最新新闻');return json('home.json');}).then(function(c){homeData=c;rows=c.articles;groups=c.groups;config=c.site;if(typeof SiteBrand!=='undefined')SiteBrand.apply(config);updateFooter(c);render();}).catch(function(e){endLoading();main.innerHTML='<div class="shell empty"><h1>新闻目录暂未载入</h1><p>'+E(e.message||'加载暂未完成')+'，请重试。</p><button class="btn" type="button" id="retryBootstrap">重试</button></div>';document.getElementById('retryBootstrap').addEventListener('click',bootstrap);main.setAttribute('aria-busy','false');});
  }
  bootstrap();
 })();

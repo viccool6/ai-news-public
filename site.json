@@ -1,5 +1,6 @@
 {
   "title": "算潮",
-  "description": "AI 产业的新进展，与你关心的下一步。",
-  "page_size": 20
+  "description": "AI 产业新闻、中文摘要与中英对照阅读。",
+  "page_size": 20,
+  "title_en": "The Compute Tide"
 }

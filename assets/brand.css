@@ -1,0 +1,3 @@
+.brand-lockup{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;flex-shrink:0;white-space:nowrap;text-decoration:none}
+.brand-lockup .brand-cn{line-height:1.15;letter-spacing:-.035em}
+.brand-lockup .brand-en{font-size:11px;line-height:1.2;font-weight:400;letter-spacing:.01em;color:var(--muted)}
