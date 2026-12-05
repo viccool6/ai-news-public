@@ -407,7 +407,7 @@
   ],
   "groups": [
     {
-      "category": "企业 · 芯片与制造",
+      "category": "芯片与半导体",
       "ids": [
         "nvidia",
         "amd",
@@ -418,7 +418,7 @@
       ]
     },
     {
-      "category": "企业 · 存储",
+      "category": "存储与内存",
       "ids": [
         "sk_hynix",
         "micron",
@@ -426,7 +426,7 @@
       ]
     },
     {
-      "category": "企业 · 云与平台",
+      "category": "云服务与科技平台",
       "ids": [
         "microsoft",
         "amazon",
@@ -437,7 +437,7 @@
       ]
     },
     {
-      "category": "企业与团队 · 模型",
+      "category": "大模型与开源生态",
       "ids": [
         "openai",
         "anthropic",
@@ -448,7 +448,7 @@
       ]
     },
     {
-      "category": "企业 · 终端与应用",
+      "category": "智能终端与企业软件",
       "ids": [
         "apple",
         "tesla",
