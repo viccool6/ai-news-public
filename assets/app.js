@@ -88,8 +88,6 @@
  }
  function facetLabel(kind,id){var item=facetDefinitions(kind).find(function(x){return x.id===id;});return item?item.name:id;}
  function facetOptions(kind,current,label){return '<option value="">'+label+'</option>'+facetDefinitions(kind).map(function(x){return '<option value="'+E(x.id)+'"'+(current===x.id?' selected':'')+'>'+E(x.name)+'</option>';}).join('');}
- function taxonomyNote(review){var count=catalog&&catalog.taxonomy?catalog.taxonomy.review_count:0;return '<p class="taxonomy-note">'+(review?'当前显示产业方向待确认的新闻，仍可正常阅读；待确认仅指分类边界。':'一篇新闻可涉及多个产业方向，技术、企业与事件可分别筛选。')+(count&&!review?' <a href="#/archive?review=1">查看待确认 '+count+' 篇</a>':'')+'</p>';}
- function companyNote(params){var id=params.get('company');if(!id)return '';var x=entity('company',id);if(!x)return '<p class="taxonomy-note">这个企业入口暂不可用，可重新选择。</p>';var parent=x.parent?entityLabel('company',x.parent):'';return '<p class="taxonomy-note company-note"><strong>'+E(x.name)+'</strong> · '+E(x.kind)+(parent?' · 关联 '+E(parent):'')+'。按原有企业字段、标题与摘要整理，包含已配置的旗下团队及产品关联；同篇仅计一次，各企业篇数不可相加。</p>';}
  function companyDetails(a){
   function links(ids,kind){return ids.map(function(id){var x=entity(kind,id);if(!x)return '';var note=kind==='company'?x.kind+(x.parent?' · '+entityLabel('company',x.parent):''):'关联 '+entityLabel('company',x.owner);var p={};p[kind]=id;return '<a class="entity-link" href="'+E(href(p))+'">'+E(x.name)+'<small>'+E(note)+'</small></a>';}).join('');}
   var companies=links(a.company_ids||[],'company'),products=links(a.product_ids||[],'product');
@@ -147,7 +145,7 @@
   header('archive');document.body.className='page-search';document.title='全部情报 · '+brandTitle();
   if(!catalog){showLoading('catalog','正在载入新闻目录');await ensureCatalog();if(token!==renderId)return;endLoading();}
   var q=String(params.get('q')||'').trim().toLowerCase(),terms=q.split(/\s+/).filter(Boolean),selected=params.getAll('keyword'),bodies,searchLimited=false,searchPending=Boolean(q);
-  main.innerHTML='<div class="shell"><section class="intro archive-intro page-intro"><div><h1>'+(q?'搜索结果':'全部情报')+'</h1><p class="intro-description">从新闻、公司与技术主题中，找到你关心的进展。</p></div></section>'+filterForm(params)+taxonomyNote(params.get('review')==='1')+companyNote(params)+'<p class="public-status" role="status">'+(q?'正在搜索新闻…':'正在筛选新闻…')+'</p><div id="archiveResults"></div></div>';
+  main.innerHTML='<div class="shell"><section class="intro archive-intro page-intro"><div><h1>'+(q?'搜索结果':'全部情报')+'</h1><p class="intro-description">从新闻、公司与技术主题中，找到你关心的进展。</p></div></section>'+filterForm(params)+'<p class="public-status" role="status">'+(q?'正在搜索新闻…':'正在筛选新闻…')+'</p><div id="archiveResults"></div></div>';
   bindForm(params);
   function draw(){
   if(token!==renderId)return;
