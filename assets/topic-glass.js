@@ -91,7 +91,7 @@ function scene(group,index){
  const count=group.items.length;if(count>7)throw new Error('Too many topics in one group');
  const palette=palettes[group.palette_index??index%palettes.length],layout=group.dimension==='sector'?[[150,110,92],[450,110,92],[150,320,92],[450,320,92]]:['company','event'].includes(group.dimension)?[[100,115,76],[300,115,76],[500,115,76],[100,315,76],[300,315,76],[500,315,76]]:count===5?layouts[0]:layouts.slice().sort((a,b)=>a.length-b.length).find(l=>l.length>=count)||layouts[0];let hovering=-1,focused=-1,pointer=[0,0],visible=true;
  const items=group.items.map((item,i)=>{
-  const a=document.createElement('a');a.className='sphere'+(layout[i][2]<45?' is-small':'');const params=new URLSearchParams(item.sector?{sector:item.sector}:item.event?{event:item.event}:{keyword:item.name});a.href=base+'#/archive?'+params.toString();a.setAttribute('aria-label',item.name+'，'+item.count+'篇');a.style.setProperty('--base',palette[0]);a.style.setProperty('--shade',palette[1]);
+  const a=document.createElement('a');a.className='sphere'+(layout[i][2]<45?' is-small':'');const params=new URLSearchParams(item.sector?{sector:item.sector}:item.event?{event:item.event}:item.company?{company:item.company}:{keyword:item.name});a.href=base+'#/archive?'+params.toString();a.setAttribute('aria-label',item.name+'，'+item.count+'篇');a.style.setProperty('--base',palette[0]);a.style.setProperty('--shade',palette[1]);
   const surface=document.createElement('span');surface.className='surface';surface.setAttribute('aria-hidden','true');a.append(surface);
   const caption=document.createElement('span');caption.className='caption';
   const names=item.name.split('/');
@@ -136,7 +136,7 @@ function timeReady(){
 }
 timeReady().then(()=>fetch('topics-taxonomy.json',{cache:'no-store'})).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{
  if(data.site&&data.site.title){document.querySelectorAll('.brand,.footer-brand').forEach(el=>{el.textContent=data.site.title;});document.title='主题 · '+data.site.title;}
- const note=document.getElementById('taxonomyNote');if(note){note.textContent='产业方向依据现有标签与标题摘要自动整理，一篇新闻可涉及多个方向。';if(data.review_count){const a=document.createElement('a');a.href=base+'#/archive?review=1';a.textContent='查看待确认 '+data.review_count+' 篇';note.append(document.createTextNode(' '),a);}}
+ const note=document.getElementById('taxonomyNote');if(note){note.textContent='产业方向依据现有标签与标题摘要整理。企业入口合并中英文名称，并包含旗下团队与产品关联；同篇只计一次，各入口篇数不可相加。';if(data.review_count){const a=document.createElement('a');a.href=base+'#/archive?review=1';a.textContent='查看待确认 '+data.review_count+' 篇';note.append(document.createTextNode(' '),a);}}
  container.replaceChildren(...data.groups.map(scene));container.setAttribute('aria-busy','false');
  document.getElementById('archiveMeta').textContent='累计归档 '+data.total.toLocaleString()+' 篇 · '+(data.update_label||'数据更新')+' '+SiteTime.minute(data.updated_at||data.date)+'（北京时间）'+(data.partial?' · 部分内容获取受限':'');
 }).catch(()=>{container.setAttribute('aria-busy','false');container.innerHTML='<p class="loading">主题暂未载入，请刷新重试。</p>';});

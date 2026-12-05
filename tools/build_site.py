@@ -8,10 +8,11 @@ from content_store import ROOT,records
 sys.path.insert(0,str(ROOT/"collector"))
 from src.keywords import load_keywords,matched_keywords
 from src.reading import reading_state
+from src.companies import normalize as normalize_companies,catalog as company_catalog
 from src.taxonomy import classify,topic_groups,config as taxonomy_config
 from src.search import article_paragraphs,filter_boilerplate_pairs
 LEGACY_GROUPS=[("产业动向",["算力","数据中心","先进封装","资本开支","出口管制","液冷","光模块"]),("关键技术",["HBM","GPU","ASIC","CoWoS","CPO","DRAM"]),("芯片厂商",["NVIDIA/英伟达","TSMC/台积电","SK Hynix/海力士","Broadcom/博通"]),("大模型",["OpenAI","Anthropic"])]
-META={"sectors","event_types","sector_review","taxonomy_version","reading_state","summary_basis","canonical_url","fetch_status","id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
+META={"company_ids","related_company_ids","product_ids","companies_normalized","company_registry_version","sectors","event_types","sector_review","taxonomy_version","reading_state","summary_basis","canonical_url","fetch_status","id","url","title_original","title_cn","source_name","publisher","summary_cn","rss_summary","score","industry_tags","companies","published_at","rss_published_at","crawled_at","archived_at","date_source","ai_status","matched_keywords"}
 def select_featured(ordered,limit=5):
     selected=[a for a in ordered if a.get("score",0)>=4 and a.get("ai_status")=="success" and a.get("title_cn") and a["title_cn"]!=a.get("title_original")][:limit]
     selected_ids={a["id"] for a in selected}
@@ -37,7 +38,8 @@ def main():
         a["article_text"]="\n".join(en);a["article_text_cn"]="\n".join(cn)
         a["reading_state"]=reading_state(a)
         a.update(classify(a))
-        chunks[a["id"]//250][str(a["id"])]={k:a.get(k,"") for k in sorted(META|{"article_text","article_text_cn","translate_status","main_image","score_reason","migration_origin","migration_missing_fields","sector_evidence","sector_review_reason"})}
+        a.update(normalize_companies(a))
+        chunks[a["id"]//250][str(a["id"])]={k:a.get(k,"") for k in sorted(META|{"article_text","article_text_cn","translate_status","main_image","score_reason","migration_origin","migration_missing_fields","sector_evidence","sector_review_reason","company_evidence"})}
         index.append({k:a.get(k,"") for k in sorted(META)})
     data=ROOT/"data";data.mkdir(exist_ok=True)
     for n,items in chunks.items():(data/f"articles-{n}.json").write_text(json.dumps(items,ensure_ascii=False,separators=(",",":")))
@@ -69,7 +71,8 @@ def main():
     groups=[{"category":name,"items":[kw for kw in items if kw in kws]} for name,items in LEGACY_GROUPS]
     cfg=taxonomy_config()
     taxonomy={"version":cfg["version"],"sectors":[{"id":s["id"],"name":s["name"]} for s in cfg["sectors"]],"events":[{"id":e["id"],"name":e["name"]} for e in cfg["events"]],"review_count":sum(bool(a["sector_review"]) for a in index)}
-    catalog={"taxonomy":taxonomy,"search_index":search_url,"search_worker":worker_url,"collection_status":status,"schema":1,"site":json.loads((ROOT/"site.json").read_text()),"articles":index,"groups":groups,"chunks":sorted(chunks),"last_crawled_at":max(str(a.get("crawled_at") or "") for a in source),"generated_at":datetime.now(timezone.utc).isoformat()}
+    companies,products=company_catalog(index)
+    catalog={"company_catalog":companies,"product_catalog":products,"taxonomy":taxonomy,"search_index":search_url,"search_worker":worker_url,"collection_status":status,"schema":1,"site":json.loads((ROOT/"site.json").read_text()),"articles":index,"groups":groups,"chunks":sorted(chunks),"last_crawled_at":max(str(a.get("crawled_at") or "") for a in source),"generated_at":datetime.now(timezone.utc).isoformat()}
     (ROOT/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":")))
     def display_day(a):
         value=str(a.get("published_at") or a.get("rss_published_at") or a.get("crawled_at") or a.get("archived_at") or "")

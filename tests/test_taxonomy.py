@@ -34,8 +34,8 @@ class TaxonomyTests(unittest.TestCase):
         groups=topic_groups([a],keywords)
         self.assertEqual([x['sector'] for x in groups[0]['items']],[s['id'] for s in config()['sectors']])
         self.assertTrue(all(len(g['items'])<=7 for g in groups))
-        legacy={x['name'] for g in groups for x in g['items'] if 'sector' not in x and 'event' not in x}
-        self.assertEqual(legacy,set(keywords)-{'资本开支','出口管制'})
+        legacy={x['name'] for g in groups for x in g['items'] if 'sector' not in x and 'event' not in x and 'company' not in x}
+        self.assertEqual(legacy,set(keywords)-{'资本开支','出口管制'}-set(config()['company_keywords']))
         self.assertEqual(next(x['count'] for g in groups for x in g['items'] if x.get('sector')=='chips'),1)
 
 if __name__=='__main__':unittest.main()

@@ -3,6 +3,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
+from .companies import topic_groups as company_groups
 
 MODEL = r"大模型|基础模型|多模态模型|世界模型|开源模型|模型.{0,12}(?:发布|开源|训练|推理|评测|性能|能力|基准)|(?:发布|推出|开源).{0,24}模型|\b(?:llms?|large language models?|foundation models?|language models?|world models?|AI models?|reasoning models?|multimodal models?)\b"
 APP = r"AI.{0,6}(?:编程|浏览器|搜索|办公|客服|营销|应用|工具|产品|采用|落地)|企业.{0,8}(?:采用|部署|应用).{0,8}AI|智能体.{0,8}(?:应用|产品|工作流)|自动化工作流|\b(?:AI[- ]?(?:powered )?(?:coding|browser|search|application|tool|product)|coding assistants?|chatbots?|enterprise adoption|Replit|Cursor|Windsurf|Emergent|ChatGPT|Perplexity)\b"
@@ -82,9 +83,7 @@ def topic_groups(rows, keywords):
         used.update(names)
         groups.append({"category": group["category"], "dimension": "keyword", "palette_index": 1,
                        "items": [{"name": n, "count": sum(n in str(a.get("matched_keywords") or "").split("|") for a in rows)} for n in names]})
-    names = [name for name in cfg["company_keywords"] if name in keywords]
-    groups.append({"category": "重点企业", "dimension": "company", "palette_index": 2,
-                   "items": [{"name": n, "count": sum(n in str(a.get("matched_keywords") or "").split("|") for a in rows)} for n in names]})
+    groups.extend(company_groups(rows))
     groups.append({"category": "事件类型", "dimension": "event", "palette_index": 3,
                    "items": [{"name": e["name"], "event": e["id"], "count": sum(e["id"] in a["event_types"] for a in rows)} for e in cfg["events"]]})
     # A future watch keyword remains accessible instead of silently disappearing.

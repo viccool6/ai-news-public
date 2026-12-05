@@ -29,3 +29,5 @@
 @keyframes loading-appear{from{opacity:0}to{opacity:1}}
 
 .filter-bar{flex-wrap:wrap}.filter-pick{min-width:120px}.taxonomy-note{font-size:14px;line-height:1.7;color:var(--muted);margin:12px 0 6px;overflow-wrap:anywhere}.taxonomy-note a{text-decoration:underline;text-underline-offset:3px}
+
+.entity-links{display:flex;flex-wrap:wrap;gap:8px}.entity-link{display:block;padding:6px 8px;border:1px solid var(--line);border-radius:6px;line-height:1.5;overflow-wrap:anywhere}.entity-link small{display:block;font-size:12px;color:var(--muted)}.entity-link:hover{background:var(--surface-2)}.entity-link:focus-visible{outline:2px solid var(--ink);outline-offset:3px}.company-note strong{font-weight:600;color:var(--ink)}

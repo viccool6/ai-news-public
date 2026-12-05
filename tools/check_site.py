@@ -19,14 +19,19 @@ article_paths={p.stem:p for p in (ROOT/"articles").glob("*.json")}
 assert {int(k) for k in article_paths}==ids, "Per-article files do not match public IDs"
 from src.reading import reading_state
 from src.taxonomy import classify
+from src.companies import normalize as normalize_companies,catalog as company_catalog
 for key,article in data.items():
     assert json.loads(article_paths[key].read_text())==article, "Single-article payload differs from archive export"
     assert article["reading_state"]==reading_state(article)
+    company_facets=normalize_companies(article)
+    assert all(article[k]==v for k,v in company_facets.items()), "Company metadata differs from registry"
     facets=classify(article)
     assert article["sectors"]==facets["sectors"] and article["event_types"]==facets["event_types"]
     assert article["sector_review"]==facets["sector_review"]
 for article in catalog["articles"]:
     assert article["reading_state"]==data[str(article["id"])]["reading_state"]
+
+assert (catalog["company_catalog"],catalog["product_catalog"])==company_catalog(catalog["articles"])
 
 home=json.loads((ROOT/"home.json").read_text())
 assert home["total"]==len(ids) and len(home["articles"])<=20
@@ -59,6 +64,7 @@ for topic_file in ["topics-data.json","topics-taxonomy.json"]:
     for group in topics["groups"]:
         for item in group["items"]:
             if "sector" in item:expected_count=sum(item["sector"] in a["sectors"] for a in catalog["articles"])
+            elif "company" in item:expected_count=sum(item["company"] in a["related_company_ids"] for a in catalog["articles"])
             elif "event" in item:expected_count=sum(item["event"] in a["event_types"] for a in catalog["articles"])
             else:expected_count=sum(item["name"] in str(a.get("matched_keywords") or "").split("|") for a in catalog["articles"])
             assert item["count"]==expected_count
