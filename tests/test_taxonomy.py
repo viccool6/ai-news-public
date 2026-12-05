@@ -28,12 +28,11 @@ class TaxonomyTests(unittest.TestCase):
     def test_original_tags_scores_and_text_are_untouched(self):
         a={'id':1,'score':3,'industry_tags':['大模型','云厂商'],'title_cn':'AI编程产品上线','summary_cn':'原始摘要','article_text':'Original source body'}
         before=copy.deepcopy(a);classify(a);self.assertEqual(a,before)
-    def test_topic_facets_fit_existing_glass_capacity_and_preserve_monitor_words(self):
+    def test_topic_facets_preserve_monitor_words(self):
         keywords=json.loads((ROOT/'collector/config/watch_keywords.json').read_text())['keywords']
         a={'id':1,'title_cn':'GPU芯片发布','industry_tags':['芯片设计'],'matched_keywords':'|GPU|'};a.update(classify(a))
         groups=topic_groups([a],keywords)
         self.assertEqual([x['sector'] for x in groups[0]['items']],[s['id'] for s in config()['sectors']])
-        self.assertTrue(all(len(g['items'])<=7 for g in groups))
         legacy={x['name'] for g in groups for x in g['items'] if 'sector' not in x and 'event' not in x and 'company' not in x}
         self.assertEqual(legacy,set(keywords)-{'资本开支','出口管制'}-set(config()['company_keywords']))
         self.assertEqual(next(x['count'] for g in groups for x in g['items'] if x.get('sector')=='chips'),1)

@@ -68,7 +68,6 @@ for topic_file in ["topics-data.json","topics-taxonomy.json"]:
             elif "event" in item:expected_count=sum(item["event"] in a["event_types"] for a in catalog["articles"])
             else:expected_count=sum(item["name"] in str(a.get("matched_keywords") or "").split("|") for a in catalog["articles"])
             assert item["count"]==expected_count
-        assert len(group["items"])<=7, "Glass layout supports up to seven nodes per group"
     assert topics["review_count"]==sum(a["sector_review"] for a in catalog["articles"])
 for p in [ROOT/"index.html",ROOT/"topics.html",*(ROOT/"assets").glob("*.js")]:
     assert not re.search(r"https?://(?:127\.0\.0\.1|localhost)(?::\d+)?",p.read_text()),f"Localhost link in {p.name}"

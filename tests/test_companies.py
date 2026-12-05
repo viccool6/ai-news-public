@@ -52,7 +52,7 @@ class CompanyTests(unittest.TestCase):
     def test_incidental_full_body_mentions_do_not_change_company_counts(self):
         self.assertEqual(normalize({'article_text': 'OpenAI NVIDIA', 'title_cn': '产业观察'})['related_company_ids'], [])
 
-    def test_registry_references_and_glass_capacity(self):
+    def test_registry_references_and_unique_company_entries(self):
         cfg = config()
         ids = {e['id'] for e in cfg['companies']}
         self.assertEqual(len(ids), len(cfg['companies']))
@@ -60,7 +60,7 @@ class CompanyTests(unittest.TestCase):
         self.assertTrue(all(not e.get('parent') or e['parent'] in ids for e in cfg['companies']))
         highlighted = [eid for g in cfg['groups'] for eid in g['ids']]
         self.assertEqual(len(highlighted), len(set(highlighted)))
-        self.assertTrue(all(len(g['items']) <= 6 for g in topic_groups([])))
+        self.assertEqual({x['company'] for g in topic_groups([]) for x in g['items']}, set(highlighted))
 
 
 if __name__ == '__main__':
