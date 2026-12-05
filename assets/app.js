@@ -128,7 +128,7 @@
   header('archive');document.body.className='page-search';document.title='全部情报 · '+config.title;
   if(!catalog){showLoading('catalog','正在载入新闻目录');await ensureCatalog();if(token!==renderId)return;endLoading();}
   var q=String(params.get('q')||'').trim().toLowerCase(),terms=q.split(/\s+/).filter(Boolean),selected=params.getAll('keyword'),bodies,searchLimited=false,searchPending=Boolean(q);
-  main.innerHTML='<div class="shell"><section class="intro archive-intro"><div><h1>'+(q?'搜索结果':'全部情报')+'</h1><p class="intro-description">从新闻、公司与技术主题中，找到你关心的进展。</p></div></section>'+filterForm(params)+taxonomyNote(params.get('review')==='1')+companyNote(params)+'<p class="public-status" role="status">'+(q?'正在搜索新闻…':'正在筛选新闻…')+'</p><div id="archiveResults"></div></div>';
+  main.innerHTML='<div class="shell"><section class="intro archive-intro page-intro"><div><h1>'+(q?'搜索结果':'全部情报')+'</h1><p class="intro-description">从新闻、公司与技术主题中，找到你关心的进展。</p></div></section>'+filterForm(params)+taxonomyNote(params.get('review')==='1')+companyNote(params)+'<p class="public-status" role="status">'+(q?'正在搜索新闻…':'正在筛选新闻…')+'</p><div id="archiveResults"></div></div>';
   bindForm(params);
   function draw(){
   if(token!==renderId)return;
