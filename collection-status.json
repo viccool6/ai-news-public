@@ -1,11 +1,11 @@
 {
-  "completed_at": "2026-12-06T02:59:41.264968+00:00",
-  "new_records": 13,
-  "accepted_new": 13,
-  "fetched_candidates": 70,
-  "duplicates": 16,
-  "source_failures": 0,
-  "body_failures": 2,
+  "completed_at": "2026-12-06T21:41:12.875248+00:00",
+  "new_records": 21,
+  "accepted_new": 20,
+  "fetched_candidates": 86,
+  "duplicates": 0,
+  "source_failures": 1,
+  "body_failures": 9,
   "ai_fallbacks": 0,
   "translation_failures": 0,
   "per_source": {
@@ -16,16 +16,16 @@
     "the_decoder": 3,
     "import_ai": 0,
     "google_hbm": 3,
-    "google_cowos": 1,
+    "google_cowos": 2,
     "google_ai_capex": 3,
     "google_people": 3,
     "bing_hbm": 0,
     "bing_capex": 0,
     "bing_cowos": 0,
     "bing_people": 0,
-    "techcrunch_ai": 0,
+    "techcrunch_ai": 3,
     "trendforce": 0,
-    "semiwiki": 0
+    "semiwiki": 3
   },
   "partial": true
 }
