@@ -1,17 +1,17 @@
 {
-  "completed_at": "2026-12-09T00:34:52.358993+00:00",
-  "new_records": 27,
-  "accepted_new": 26,
-  "fetched_candidates": 121,
-  "duplicates": 2,
+  "completed_at": "2026-12-10T04:57:27.491572+00:00",
+  "new_records": 25,
+  "accepted_new": 24,
+  "fetched_candidates": 105,
+  "duplicates": 0,
   "source_failures": 1,
-  "body_failures": 10,
+  "body_failures": 9,
   "ai_fallbacks": 0,
   "translation_failures": 0,
   "per_source": {
     "openai_news": 2,
-    "deepmind_blog": 1,
-    "nvidia_newsroom": 1,
+    "deepmind_blog": 0,
+    "nvidia_newsroom": 0,
     "nvidia_blog": 0,
     "the_decoder": 3,
     "import_ai": 0,
@@ -20,12 +20,12 @@
     "google_ai_capex": 3,
     "google_people": 3,
     "bing_hbm": 1,
-    "bing_capex": 1,
+    "bing_capex": 0,
     "bing_cowos": 0,
     "bing_people": 0,
     "techcrunch_ai": 3,
     "trendforce": 0,
-    "semiwiki": 2
+    "semiwiki": 3
   },
   "partial": true
 }
