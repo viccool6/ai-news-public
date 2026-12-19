@@ -13,6 +13,7 @@ import requests
 import trafilatura
 from bs4 import BeautifulSoup
 from dateutil import parser as date_parser
+from .article_encoding import decode_html, repair_punctuation
 from .fetchers import exclusion_reason
 
 
@@ -436,10 +437,11 @@ def extract_article(url: str, expected_title: str = "", *, blacklist=(), skip_pa
             content_type = (response.headers.get("Content-Type") or "").lower()
             if "html" not in content_type and "xml" not in content_type and content_type:
                 raise ValueError(f"非HTML内容：{content_type}")
-            soup = BeautifulSoup(response.text, "html.parser")
+            html = decode_html(response)
+            soup = BeautifulSoup(html, "html.parser")
             metadata = _page_metadata(soup, response.url, expected_title=expected_title)
             result.update(metadata)
-            text = _extract_readable_text(response.text, response.url)
+            text = repair_punctuation(_extract_readable_text(html, response.url))
             result["text"] = text
             # Paywall check runs BEFORE the length check: a paywall snippet
             # may or may not be short, but the explicit "subscribe to read"

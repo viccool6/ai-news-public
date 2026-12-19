@@ -4,7 +4,7 @@
   "archive_records_with_chinese_text": 1099,
   "bilingual_records": 1097,
   "article_id_sha256": "cd7e11828a4fcd9ab3406c1504c48fe8f73b81b074d9b9bfa566591c9ce11b10",
-  "max_public_file_bytes": 2685466,
+  "max_public_file_bytes": 2685364,
   "sector_counts": {
     "chips": 1561,
     "infrastructure": 1167,
