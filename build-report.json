@@ -1,22 +1,22 @@
 {
-  "archive_records": 3380,
-  "published_records": 3313,
+  "archive_records": 3401,
+  "published_records": 3331,
   "archive_records_with_chinese_text": 1099,
   "bilingual_records": 1097,
-  "article_id_sha256": "f48834c8edb0a44d6b6f52e406b0ce43f53da419673c4ee1145a4556c3fc65d1",
+  "article_id_sha256": "6323fb90356b43ff83fd84f14523e089b995e4c03578a34fdf39381c1a633846",
   "max_public_file_bytes": 2685364,
   "sector_counts": {
-    "chips": 1616,
-    "infrastructure": 1239,
-    "models": 639,
-    "applications": 282
+    "chips": 1625,
+    "infrastructure": 1249,
+    "models": 641,
+    "applications": 283
   },
-  "sector_review_count": 948,
+  "sector_review_count": 960,
   "max_article_file_bytes": 106767,
-  "median_article_file_bytes": 7806,
+  "median_article_file_bytes": 7793,
   "reading_counts": {
-    "full": 2799,
-    "excerpt": 33,
-    "summary": 481
+    "full": 2816,
+    "excerpt": 30,
+    "summary": 485
   }
 }
