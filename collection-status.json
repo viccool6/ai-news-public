@@ -1,12 +1,12 @@
 {
-  "completed_at": "2026-12-31T02:10:16.927897+00:00",
-  "new_records": 16,
-  "accepted_new": 13,
-  "fetched_candidates": 90,
-  "duplicates": 19,
-  "source_failures": 2,
-  "body_failures": 3,
-  "ai_fallbacks": 13,
+  "completed_at": "2026-12-31T20:49:34.004479+00:00",
+  "new_records": 19,
+  "accepted_new": 18,
+  "fetched_candidates": 87,
+  "duplicates": 1,
+  "source_failures": 1,
+  "body_failures": 7,
+  "ai_fallbacks": 18,
   "translation_failures": 0,
   "per_source": {
     "openai_news": 0,
@@ -23,9 +23,9 @@
     "bing_capex": 0,
     "bing_cowos": 0,
     "bing_people": 0,
-    "techcrunch_ai": 0,
-    "trendforce": 0,
-    "semiwiki": 0
+    "techcrunch_ai": 2,
+    "trendforce": 1,
+    "semiwiki": 2
   },
   "partial": true
 }
