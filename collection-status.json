@@ -1,12 +1,12 @@
 {
-  "completed_at": "2026-12-30T20:35:34.024302+00:00",
-  "new_records": 20,
-  "accepted_new": 20,
-  "fetched_candidates": 103,
-  "duplicates": 1,
-  "source_failures": 0,
-  "body_failures": 6,
-  "ai_fallbacks": 20,
+  "completed_at": "2026-12-31T02:10:16.927897+00:00",
+  "new_records": 16,
+  "accepted_new": 13,
+  "fetched_candidates": 90,
+  "duplicates": 19,
+  "source_failures": 2,
+  "body_failures": 3,
+  "ai_fallbacks": 13,
   "translation_failures": 0,
   "per_source": {
     "openai_news": 0,
@@ -16,16 +16,16 @@
     "the_decoder": 3,
     "import_ai": 0,
     "google_hbm": 3,
-    "google_cowos": 3,
+    "google_cowos": 1,
     "google_ai_capex": 3,
     "google_people": 3,
     "bing_hbm": 0,
     "bing_capex": 0,
-    "bing_cowos": 1,
+    "bing_cowos": 0,
     "bing_people": 0,
-    "techcrunch_ai": 1,
+    "techcrunch_ai": 0,
     "trendforce": 0,
-    "semiwiki": 3
+    "semiwiki": 0
   },
   "partial": true
 }
